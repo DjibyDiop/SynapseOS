@@ -464,6 +464,59 @@ class TestFastSubMillisecondAndClassroomHub(unittest.TestCase):
         self.assertTrue(len(r_games) >= 1)
         self.assertIn("Learning Games", r_games[0]["title"])
 
+    def test_smart_revision_adaptive_difficulty_and_audio(self):
+        import tempfile
+        from workbench.learning_games import LearningGamesEngine
+        from workbench.pack_manager import LearningPackManager
+        from workbench.audio_feedback import play_chime, speak_text
+
+        os.environ["SYNAPSE_HEADLESS_TEST"] = "1"
+        # Audio calls must be safe no-ops in headless mode
+        play_chime("correct", enabled=True)
+        play_chime("combo", enabled=True)
+        speak_text("Bonjour SynapseOS", lang="fr", enabled=True)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            mgr = LearningPackManager(base_dir=tmpdir)
+            engine = LearningGamesEngine(lang="en", pack_mgr=mgr)
+
+            # 1. Wrong answer populates missed_question_ids and triggers Smart Revision
+            engine.select_game("math")
+            q0 = engine.get_current_question()
+            engine.submit_answer((q0["correct_idx"] + 1) % 4)
+            self.assertIn(q0["id"], engine.missed_question_ids)
+            self.assertIn(q0["id"], mgr.profile.get("missed_question_ids", []))
+
+            # 2. Switch to Smart Revision: serves the missed question and masters it (+50 bonus)
+            self.assertTrue(engine.select_game("revision"))
+            q_rev = engine.get_current_question()
+            self.assertEqual(q_rev["id"], q0["id"])
+            self.assertTrue(q_rev.get("is_revision"))
+            res_rev = engine.submit_answer(q_rev["correct_idx"])
+            self.assertTrue(res_rev["is_correct"])
+            self.assertNotIn(q0["id"], engine.missed_question_ids)
+            self.assertEqual(engine.get_summary_metrics()["revision_mastered"], 1)
+
+            # 3. Lumi Adaptive Difficulty: 3 consecutive correct -> High School tier
+            engine.select_game("science")
+            for _ in range(3):
+                q = engine.get_current_question()
+                res = engine.submit_answer(q["correct_idx"])
+                engine.next_question()
+            self.assertEqual(engine.subject_tiers["science"], "High School")
+            q_hs = engine.get_current_question()
+            self.assertEqual(q_hs["grade_level"], "High School")
+            self.assertEqual(q_hs.get("adaptive_tier"), "High School")
+
+            # 4. 2 consecutive wrong -> Elementary scaffolding tier
+            for _ in range(2):
+                q = engine.get_current_question()
+                engine.submit_answer((q["correct_idx"] + 1) % 4)
+                engine.next_question()
+            self.assertEqual(engine.subject_tiers["science"], "Elementary")
+            q_elem = engine.get_current_question()
+            self.assertEqual(q_elem["grade_level"], "Elementary")
+
 
 if __name__ == "__main__":
     unittest.main()

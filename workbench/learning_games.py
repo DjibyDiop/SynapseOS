@@ -1245,11 +1245,26 @@ class LearningGamesEngine:
         self.total_correct: int = 0
         self.last_result: Optional[Dict[str, Any]] = None
         self.sound_enabled: bool = True
+        self.revision_mastered: int = 0
 
         # Missed questions queue for Lumi Smart Revision
         self.missed_question_ids: List[str] = []
         if self.pack_mgr is not None and hasattr(self.pack_mgr, "profile"):
             self.missed_question_ids = list(self.pack_mgr.profile.get("missed_question_ids", []))
+
+        # Per-subject adaptive difficulty tiers driven by Lumi
+        # Starts None (mixed order); promotes to "High School" after 3 correct,
+        # scaffolds down to "Elementary" after 2 wrong, or steps to "Middle School".
+        self.subject_tiers: Dict[str, Optional[str]] = {
+            "math": None,
+            "language": None,
+            "geography": None,
+            "history": None,
+            "science": None,
+        }
+        self.subject_streaks: Dict[str, Dict[str, int]] = {
+            k: {"right": 0, "wrong": 0} for k in self.subject_tiers
+        }
 
         # Subject-specific metrics
         self.subject_stats: Dict[str, Dict[str, int]] = {
@@ -1325,6 +1340,12 @@ class LearningGamesEngine:
         bank = self.GAMES[self.active_game_id]["bank"]
         if not bank:
             bank = MATH_QUESTIONS
+        tier = self.subject_tiers.get(self.active_game_id)
+        if tier:
+            tier_bank = [q for q in bank if q.get("grade_level") == tier]
+            if tier_bank:
+                q = tier_bank[self.current_q_idx % len(tier_bank)]
+                return {**q, "adaptive_tier": tier}
         return bank[self.current_q_idx % len(bank)]
 
     def submit_answer(self, chosen_idx: int) -> Dict[str, Any]:
@@ -1356,6 +1377,7 @@ class LearningGamesEngine:
                 qid = q.get("id")
                 if qid and qid in self.missed_question_ids:
                     self.missed_question_ids.remove(qid)
+                    self.revision_mastered += 1
                     points_earned += 50  # Mastery bonus
                     self.score += 50
         else:
@@ -1366,6 +1388,40 @@ class LearningGamesEngine:
 
         if self.pack_mgr is not None and hasattr(self.pack_mgr, "profile"):
             self.pack_mgr.profile["missed_question_ids"] = list(self.missed_question_ids)
+
+        # Lumi adaptive difficulty progression per subject
+        cur_subj = self.active_game_id
+        tier_changed_msg = ""
+        if cur_subj in self.subject_streaks:
+            st = self.subject_streaks[cur_subj]
+            cur_tier = self.subject_tiers[cur_subj]
+            if is_correct:
+                st["right"] += 1
+                st["wrong"] = 0
+                if cur_tier == "Elementary" and st["right"] >= 2:
+                    self.subject_tiers[cur_subj] = "Middle School"
+                    tier_changed_msg = (
+                        "🚀 Lumi : Bravo ! Passage au niveau Collège !"
+                        if self.lang == "fr"
+                        else "🚀 Lumi: Great recovery! Stepping up to Middle School!"
+                    )
+                elif st["right"] >= 3 and cur_tier != "High School":
+                    self.subject_tiers[cur_subj] = "High School"
+                    tier_changed_msg = (
+                        "🚀 Lumi : Série de 3 ! Défi niveau Lycée débloqué !"
+                        if self.lang == "fr"
+                        else "🚀 Lumi: 3 in a row! High School challenge unlocked!"
+                    )
+            else:
+                st["wrong"] += 1
+                st["right"] = 0
+                if st["wrong"] >= 2 and cur_tier != "Elementary":
+                    self.subject_tiers[cur_subj] = "Elementary"
+                    tier_changed_msg = (
+                        "🛡️ Lumi : On consolide les bases (niveau Élémentaire)."
+                        if self.lang == "fr"
+                        else "🛡️ Lumi: Let's reinforce the foundations (Elementary tier)."
+                    )
 
         # Offline audio chime feedback
         try:
@@ -1378,7 +1434,6 @@ class LearningGamesEngine:
             pass
 
         # Update per-subject stats
-        cur_subj = self.active_game_id
         if cur_subj in self.subject_stats:
             self.subject_stats[cur_subj]["answered"] += 1
             if is_correct:
@@ -1421,6 +1476,8 @@ class LearningGamesEngine:
             "total_score": self.score,
             "combo_streak": self.combo_streak,
             "explanation": explanation,
+            "adaptive_tier": self.subject_tiers.get(cur_subj),
+            "tier_changed_msg": tier_changed_msg,
             "timestamp": time.time(),
         }
         self.last_result = res
@@ -1443,6 +1500,9 @@ class LearningGamesEngine:
             "best_streak": self.best_streak,
             "dungeon_gems": self.dungeon_gems,
             "dungeon_completed": self.dungeon_completed,
+            "missed_count": len(self.missed_question_ids),
+            "revision_mastered": self.revision_mastered,
+            "subject_tiers": dict(self.subject_tiers),
             "subject_stats": dict(self.subject_stats),
         }
 
@@ -1569,6 +1629,11 @@ class LearningGamesDialog:
         self.btn_speak.connect("clicked", lambda _b: self._on_speak_clicked())
         bottom_row.pack_start(self.btn_speak, False, False, 0)
 
+        self.btn_sound_toggle = Gtk.ToggleButton(label="🔔 Audio: ON")
+        self.btn_sound_toggle.set_active(True)
+        self.btn_sound_toggle.connect("toggled", self._on_toggle_sound)
+        bottom_row.pack_start(self.btn_sound_toggle, False, False, 0)
+
         self.btn_next = Gtk.Button(label="Suivant / Next ➔")
         self.btn_next.set_sensitive(False)
         self.btn_next.connect("clicked", lambda _b: self._on_next_clicked())
@@ -1595,6 +1660,8 @@ class LearningGamesDialog:
         elif q.get("is_revision"):
             mc = q.get("missed_count", 0)
             room_info = f" · 🧠 Révision Lumi ({mc} à consolider)" if mc > 0 else " · 🧠 Défi Maîtrise"
+        elif q.get("adaptive_tier"):
+            room_info = f" · 🎯 Lumi : {q['adaptive_tier']}"
 
         self.card_frame.set_label(f" {self.engine.GAMES[self.engine.active_game_id]['title_en']} ")
         self.q_cat_lbl.set_markup(f"<b><span foreground='#38bdf8'>★ {cat}</span></b> ({level}){room_info}")
@@ -1618,19 +1685,24 @@ class LearningGamesDialog:
         for btn in self.option_buttons:
             btn.set_sensitive(False)
 
+        tier_note = f"\n<b><span foreground='#38bdf8'>{res['tier_changed_msg']}</span></b>" if res.get("tier_changed_msg") else ""
         if res["is_correct"]:
             self.feedback_lbl.set_markup(
-                f"<b><span foreground='#22c55e'>✓ Bravo ! (+{res['points_earned']} pts)</span></b>\n{res['explanation']}"
+                f"<b><span foreground='#22c55e'>✓ Bravo ! (+{res['points_earned']} pts)</span></b>\n{res['explanation']}{tier_note}"
             )
         else:
             self.feedback_lbl.set_markup(
-                f"<b><span foreground='#ef4444'>✗ Pas tout à fait...</span></b>\n{res['explanation']}"
+                f"<b><span foreground='#ef4444'>✗ Pas tout à fait...</span></b>\n{res['explanation']}{tier_note}"
             )
 
         self.score_lbl.set_markup(
             f"<b>Score : {self.engine.score} pts</b> | Combo : {self.engine.combo_streak} 🔥"
         )
         self.btn_next.set_sensitive(True)
+
+    def _on_toggle_sound(self, btn):
+        self.engine.sound_enabled = btn.get_active()
+        btn.set_label("🔔 Audio: ON" if self.engine.sound_enabled else "🔕 Audio: OFF")
 
     def _on_speak_clicked(self):
         from workbench.audio_feedback import speak_text
