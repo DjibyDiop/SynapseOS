@@ -207,6 +207,33 @@ if __name__ == "__main__":
     print(f"Bond Energy: {{stats['bond_energy_ev']}} eV | Best Stability: {{stats['best_ever']}}%")
 '''
 
+    if lab_id == "lsystem_plant":
+        return f'''#!/usr/bin/env python3
+"""
+SynapseOS Auto-Generated Experiment: L-System Plant Generator (Lab 10)
+Parallel rewriting grammar & botanical turtle-graphics fractals.
+PresetIdx: {int(params.get("preset_idx", 0))} | Iterations: {int(params.get("iterations", 4))} | Angle: {params.get("angle", 25.7)}
+"""
+from workbench.labs.lsystem_plant import LSystemPlantLab
+
+CONFIG = {{
+    "preset_idx":   {int(params.get("preset_idx", 0))},
+    "iterations":   {int(params.get("iterations", 4))},
+    "angle":        {params.get("angle", 25.7)},
+    "length":       {params.get("length", 8.0)},
+    "length_decay": {params.get("length_decay", 0.90)},
+    "palette_idx":  {int(params.get("palette_idx", 0))},
+}}
+
+if __name__ == "__main__":
+    lab = LSystemPlantLab()
+    for k, v in CONFIG.items():
+        lab.update_param(k, v)
+    stats = lab.fast_forward_generations(8)
+    print(f"L-System Lab complete! Preset: {{stats['preset_name']}} | Axiom: {{stats['axiom']}}")
+    print(f"Segments: {{stats['n_segments']}} | L-String Length: {{stats['lstring_len']}} | Best Peak: {{stats['best_ever']}}")
+'''
+
     if lab_id == "fractal_explorer":
         return f'''#!/usr/bin/env python3
 """

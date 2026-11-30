@@ -194,6 +194,24 @@ LEVEL_DATA: List[Dict[str, Any]] = [
         "btn3_en": ("Next", "Fractal"),
         "btn3_fr": ("Autre", "Fractale"),
     },
+    {
+        "level": 10,
+        "lab_id": "lsystem_plant",
+        "title_en": "Level 10: L-System Plant Studio",
+        "title_fr": "Niveau 10 : Plantes & L-Systèmes",
+        "speech_en": "Grow fractal trees, ferns & snowflakes from secret letter recipes (Axioms & Rules)!",
+        "speech_fr": "Fais pousser des arbres fractals, fougères et flocons grâce à des recettes de lettres !",
+        "obj1_en": "Grow a deeper fractal tree",
+        "obj1_fr": "Agrandir l'arbre fractal",
+        "obj2_en": "Try another plant recipe",
+        "obj2_fr": "Changer de plante L-système",
+        "btn1_en": ("Grow", "Deeper"),
+        "btn1_fr": ("Pousser", "Plus Haut"),
+        "btn2_en": ("Season", "Colours"),
+        "btn2_fr": ("Couleurs", "Saisons"),
+        "btn3_en": ("Next", "Plant"),
+        "btn3_fr": ("Autre", "Plante"),
+    },
 ]
 
 
@@ -1178,20 +1196,22 @@ class SynapseKidsView(Gtk.DrawingArea):
                     self.studio._render_atom_physics(cr, sw, sub_h)
                 elif lid == "fractal_explorer":
                     self.studio._render_fractal_explorer(cr, sw, sub_h)
+                elif lid == "lsystem_plant":
+                    self.studio._render_lsystem_plant(cr, sw, sub_h)
                 cr.restore()
 
-            # Top-Left "SIMULATION" title + 7 One-Click Level Buttons + Click Hint
+            # Top-Left "SIMULATION" title + One-Click Level Buttons + Click Hint
             cr.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
             cr.set_font_size(max(13.0, H * 0.023))
             cr.set_source_rgba(0.95, 0.98, 1.0, 0.95)
             cr.move_to(sx + 14, sy + 23)
             cr.show_text("SIMULATION")
 
-            # 7 Quick-Jump Level Pills so kids can pick any level in the active pack in 1 click
-            pill_start_x = sx + 138
-            pill_w, pill_h = 30.0, 20.0
+            # Quick-Jump Level Pills so kids can pick any level in the active pack in 1 click
+            pill_start_x = sx + 132
+            pill_w, pill_h = 26.5, 20.0
             for idx_l in range(len(LEVEL_DATA)):
-                px_l = pill_start_x + idx_l * (pill_w + 4.5)
+                px_l = pill_start_x + idx_l * (pill_w + 3.5)
                 py_l = sy + 7.0
                 hid_l = f"level_jump_{idx_l}"
                 self.hitboxes[hid_l] = (px_l, py_l, pill_w, pill_h)
@@ -1217,7 +1237,7 @@ class SynapseKidsView(Gtk.DrawingArea):
                 cr.show_text(lbl_l)
 
             # ✋ [Lever la main / Raise Hand] LAN Hub Ping Button
-            px_hand = pill_start_x + len(LEVEL_DATA) * (pill_w + 4.5) + 8.0
+            px_hand = pill_start_x + len(LEVEL_DATA) * (pill_w + 3.5) + 6.0
             pw_hand, ph_hand = 104.0, 20.0
             self.hitboxes["btn_raise_hand"] = (px_hand, sy + 7.0, pw_hand, ph_hand)
             self._rounded_rect(cr, px_hand, sy + 7.0, pw_hand, ph_hand, 6)
@@ -2944,6 +2964,17 @@ class SynapseKidsView(Gtk.DrawingArea):
                     if is_fr
                     else f"Zoomed 2x into ({st['cx']:+.4f}, {st['cy']:+.4f}i)! Look at the self-similar patterns!"
                 )
+            elif lid == "lsystem_plant":
+                cur_a = float(lab.params.get("angle", 25.7))
+                new_a = 15.0 if cur_a >= 75.0 else round(cur_a + 10.0, 1)
+                lab.update_param("angle", new_a)
+                self.studio._populate_sliders()
+                st = lab.get_state()
+                self.custom_speech = (
+                    f"Angle modifié à {new_a}° sur « {st['preset_name']} » ({st['n_segments']} branches) !"
+                    if is_fr
+                    else f"Turned branch angle to {new_a}° on {st['preset_name']} ({st['n_segments']} segments)!"
+                )
             self.queue_draw()
             return True
 
@@ -3010,6 +3041,16 @@ class SynapseKidsView(Gtk.DrawingArea):
                     f"Précision fractale réglée à {new_it} itérations ! Les spirales deviennent ultra nettes !"
                     if is_fr
                     else f"Fractal precision boosted to {new_it} iterations! Spiral filaments look razor-sharp!"
+                )
+            elif lid == "lsystem_plant":
+                cur_it = int(round(lab.params.get("iterations", 4.0)))
+                new_it = 2 if cur_it >= 6 else cur_it + 1
+                lab.update_param("iterations", float(new_it))
+                st = lab.get_state()
+                self.custom_speech = (
+                    f"Profondeur de croissance réglée sur {new_it} générations ({st['n_segments']:,} branches) !"
+                    if is_fr
+                    else f"Plant grown to {new_it} generations ({st['n_segments']:,} fractal branches)!"
                 )
             else:
                 lab.fast_forward_generations(15)
@@ -3128,12 +3169,21 @@ class SynapseKidsView(Gtk.DrawingArea):
                     if is_fr
                     else f"Switched fractal colour palette to '{st['palette']}'!"
                 )
+            elif lid == "lsystem_plant":
+                next_pal = (lab.palette_idx + 1) % 7
+                lab.update_param("palette_idx", float(next_pal))
+                st = lab.get_state()
+                self.custom_speech = (
+                    f"Couleurs de saison changées en « {st['palette']} » !"
+                    if is_fr
+                    else f"Switched plant season palette to '{st['palette']}'!"
+                )
             self.studio._populate_sliders()
             self.queue_draw()
             return True
 
         if clicked_id == "btn_gravity":
-            self.light_grav = not self.light_grav if lid in ("nn_playground", "raycast_car", "prime_attention", "atom_physics", "fractal_explorer") else True
+            self.light_grav = not self.light_grav if lid in ("nn_playground", "raycast_car", "prime_attention", "atom_physics", "fractal_explorer", "lsystem_plant") else True
             self.stars_score = 3
             self.obj1_done = True
             self.obj2_done = True
@@ -3238,6 +3288,14 @@ class SynapseKidsView(Gtk.DrawingArea):
                     f"Nouvelle destination fractale : {st['viewport_label']} !"
                     if is_fr
                     else f"Warped to fractal destination: {st['viewport_label']}!"
+                )
+            elif lid == "lsystem_plant":
+                lab.fast_forward_generations(1)
+                st = lab.get_state()
+                self.custom_speech = (
+                    f"Nouvelle espèce L-système : {st['preset_name']} ({st['rules_str']}) !"
+                    if is_fr
+                    else f"Switched L-system species to {st['preset_name']} ({st['rules_str']})!"
                 )
             self.studio._populate_sliders()
             self.queue_draw()

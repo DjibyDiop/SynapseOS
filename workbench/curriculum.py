@@ -646,12 +646,257 @@ SCHOOL_CURRICULUM: List[Dict[str, Any]] = [
             "print('Bounded QK-Norm (x = -0.8): ', round(taylor_p(-0.8), 3), ' (Small, quiet distractor)')\n"
             "print('Unbounded Raw   (x = -4.0): ', round(taylor_p(-4.0), 3), ' (Explodes to +5.0 parabolic rebound!)')\n"
         )
+    },
+    # ==========================================================================
+    # TRACK 8: ATOM & MOLECULE PHYSICS (QUANTUM & CHEMICAL DYNAMICS)
+    # ==========================================================================
+    {
+        "id": "lesson_8_1",
+        "track": "Track 8: Atom & Molecule Physics",
+        "title": "8.1 Building Water (H2O): Polar Covalent Bonds",
+        "grade_level": "Ages 10+ / Middle School",
+        "lab_id": "atom_physics",
+        "badge": "⚛️ Molecular Chemist",
+        "story": (
+            "Everything around you is made of atoms bouncing in thermal motion! "
+            "Oxygen needs 2 electrons to fill its outer valence shell, so it shares electrons with "
+            "2 Hydrogen atoms to form a V-shaped H2O Water molecule held together by Coulomb forces."
+        ),
+        "steps": [
+            "1. Click '🎯 Load Lesson Preset' to load Water (H2O) synthesis at 298 K room temperature.",
+            "2. Watch Oxygen (red) capture two Hydrogen atoms (white) when they enter the bond distance!",
+            "3. Click '⚡ Turbo +25 Gens' and verify your Molecular Stability reaches >= 80%!"
+        ],
+        "preset_params": {
+            "temperature_k": 298.0,
+            "coulomb_factor": 1.2,
+            "bond_threshold": 75.0,
+            "electron_speed": 1.2,
+            "pop_atoms": 6.0,
+            "target_molecule": 0.0,
+        },
+        "goal_metric": "best_ever",
+        "goal_op": ">=",
+        "goal_target": 80.0,
+        "goal_desc": "Reach >= 80% stability synthesizing Water (H2O) in Atom Physics Lab",
+        "coding_challenge": (
+            "# 🎯 HANDS-ON CODING CHALLENGE 8.1:\n"
+            "# Synthesize Water (H2O) at 298 K and measure molecules formed!\n\n"
+            "from workbench.labs.atom_physics import AtomPhysicsLab\n\n"
+            "lab = AtomPhysicsLab()\n"
+            "lab.update_param('target_molecule', 0.0)  # 0=H2O, 1=CO2, 2=CH4, 3=NaCl, 4=O2\n"
+            "lab.update_param('temperature_k', 298.0)\n"
+            "stats = lab.fast_forward_generations(5)\n"
+            "print(f\"Target: {stats['target_molecule']} | Formed: {stats['molecules_formed']} | Stability: {stats['best_ever']}%\")\n"
+        )
+    },
+    {
+        "id": "lesson_8_2",
+        "track": "Track 8: Atom & Molecule Physics",
+        "title": "8.2 Ionic Crystal Power: Sodium Chloride (NaCl)",
+        "grade_level": "Ages 12+ / High School",
+        "lab_id": "atom_physics",
+        "badge": "🧂 Ionic Architect",
+        "story": (
+            "Table salt (NaCl) forms an ionic bond: Sodium gives away 1 electron to Chlorine, "
+            "creating opposite +1 and -1 electrical charges that snap together strongly under Coulomb attraction!"
+        ),
+        "steps": [
+            "1. Click '🎯 Load Lesson Preset' to select Target Molecule = 3 (NaCl Table Salt) and boost Coulomb Force.",
+            "2. Run '⚡ Turbo +25 Gens' and compare the bond energy (-6.4 eV ionic vs -4.8 eV covalent).",
+            "3. Click '✅ Check Mission Goal' once best stability reaches >= 85%!"
+        ],
+        "preset_params": {
+            "temperature_k": 320.0,
+            "coulomb_factor": 1.8,
+            "bond_threshold": 85.0,
+            "electron_speed": 1.5,
+            "pop_atoms": 6.0,
+            "target_molecule": 3.0,
+        },
+        "goal_metric": "best_ever",
+        "goal_op": ">=",
+        "goal_target": 85.0,
+        "goal_desc": "Reach >= 85% stability for NaCl Ionic synthesis",
+        "coding_challenge": (
+            "# 🎯 HANDS-ON CODING CHALLENGE 8.2:\n"
+            "# Test Coulomb Force Multiplier on NaCl ionic bonding!\n\n"
+            "from workbench.labs.atom_physics import AtomPhysicsLab\n\n"
+            "lab = AtomPhysicsLab()\n"
+            "lab.update_param('target_molecule', 3.0)  # NaCl\n"
+            "lab.update_param('coulomb_factor', 1.8)\n"
+            "stats = lab.fast_forward_generations(5)\n"
+            "print(f\"Bond Type: {stats['bond_type']} | Energy: {stats['bond_energy_ev']} eV | Best: {stats['best_ever']}%\")\n"
+        )
+    },
+    # ==========================================================================
+    # TRACK 9: FRACTAL EXPLORER (COMPLEX NUMBERS & CHAOS)
+    # ==========================================================================
+    {
+        "id": "lesson_9_1",
+        "track": "Track 9: Fractal Explorer (Complex Math)",
+        "title": "9.1 Mandelbrot Magic: z_{n+1} = z_n^2 + c",
+        "grade_level": "Ages 11+ / Middle & High School",
+        "lab_id": "fractal_explorer",
+        "badge": "🌀 Mandelbrot Navigator",
+        "story": (
+            "The Mandelbrot set comes from one tiny rule repeated over and over: z_{n+1} = z_n^2 + c. "
+            "Points whose distance |z| stays <= 2 forever belong inside the set (coloured black), while "
+            "escaping points paint glowing rainbow boundaries of infinite complexity!"
+        ),
+        "steps": [
+            "1. Click '🎯 Load Lesson Preset' to fly into Seahorse Valley with 100 iterations.",
+            "2. Left-click directly inside a colourful spiral on the canvas to zoom 2x deeper!",
+            "3. Run '⚡ Turbo +25 Gens' or zoom to benchmark render throughput >= 0.05 Mpix/s!"
+        ],
+        "preset_params": {
+            "preset_idx": 1.0,
+            "max_iter": 100.0,
+            "palette_idx": 0.0,
+            "zoom_level": 2.0,
+            "julia_re": -0.73,
+            "julia_im": 0.19,
+        },
+        "goal_metric": "best_ever",
+        "goal_op": ">=",
+        "goal_target": 0.05,
+        "goal_desc": "Render fractals and achieve throughput >= 0.05 Mpix/s",
+        "coding_challenge": (
+            "# 🎯 HANDS-ON CODING CHALLENGE 9.1:\n"
+            "# Test Mandelbrot escape steps for points inside & outside the set!\n\n"
+            "from workbench.labs.fractal_explorer import mandelbrot_iter\n\n"
+            "for cx, cy in [(0.0, 0.0), (-0.75, 0.1), (0.5, 0.5), (2.5, 0.0)]:\n"
+            "    steps, t = mandelbrot_iter(cx, cy, max_iter=80)\n"
+            "    status = 'BOUNDED (inside)' if steps == 80 else f'ESCAPED in {steps} steps'\n"
+            "    print(f'c = ({cx:+.2f}, {cy:+.2f}i) -> {status}')\n"
+        )
+    },
+    {
+        "id": "lesson_9_2",
+        "track": "Track 9: Fractal Explorer (Complex Math)",
+        "title": "9.2 Morphing Julia Sets in the Complex Plane",
+        "grade_level": "Ages 13+ / High School",
+        "lab_id": "fractal_explorer",
+        "badge": "✨ Complex Alchemist",
+        "story": (
+            "In a Julia set, c stays fixed while every starting point z_0 is tested! "
+            "Changing the real and imaginary sliders c_re and c_im transforms connected spirals into "
+            "disconnected 'Fatou dust' islands before your eyes."
+        ),
+        "steps": [
+            "1. Click '🎯 Load Lesson Preset' to open the Spiral Julia Set (c = -0.73 + 0.19i).",
+            "2. Drag 'Julia Real c_re' and 'Palette' sliders to explore morphing symmetry.",
+            "3. Click '✅ Check Mission Goal' after rendering >= 2 frames (or clicking Turbo)!"
+        ],
+        "preset_params": {
+            "preset_idx": 3.0,
+            "max_iter": 90.0,
+            "palette_idx": 3.0,
+            "zoom_level": 0.0,
+            "julia_re": -0.73,
+            "julia_im": 0.19,
+        },
+        "goal_metric": "total_frames",
+        "goal_op": ">=",
+        "goal_target": 2.0,
+        "goal_desc": "Render at least 2 Julia Set frames in Fractal Explorer",
+        "coding_challenge": (
+            "# 🎯 HANDS-ON CODING CHALLENGE 9.2:\n"
+            "# Headlessly benchmark Mandelbrot + Julia set presets!\n\n"
+            "from workbench.labs.fractal_explorer import FractalExplorerLab\n\n"
+            "lab = FractalExplorerLab()\n"
+            "lab.update_param('preset', 'julia_spiral')\n"
+            "stats = lab.fast_forward_generations(4)\n"
+            "print(f\"Rendered {stats['total_frames']} frames | Peak: {stats['best_ever']} Mpix/s\")\n"
+        )
+    },
+    # ==========================================================================
+    # TRACK 10: L-SYSTEM PLANT GENERATOR (BOTANICAL FRACTALS)
+    # ==========================================================================
+    {
+        "id": "lesson_10_1",
+        "track": "Track 10: L-System Plants (Botanical Fractals)",
+        "title": "10.1 Growing Trees from Secret Letter Recipes",
+        "grade_level": "Ages 9+ / Beginner",
+        "lab_id": "lsystem_plant",
+        "badge": "🌿 Botanical Coder",
+        "story": (
+            "How does a tiny seed hold the blueprint for a huge tree? Biologist Aristid Lindenmayer "
+            "showed in 1968 that simple letter-rewriting rules like F -> F[+F]F[-F]F expand exponentially "
+            "into rich fractal branches when drawn by a turtle!"
+        ),
+        "steps": [
+            "1. Click '🎯 Load Lesson Preset' to grow a 5-generation Fractal Tree.",
+            "2. Adjust 'Branch Turn Angle' and 'Branch Shrink Ratio' sliders to sculpt your canopy.",
+            "3. Grow at least 100 segments and click '✅ Check Mission Goal'!"
+        ],
+        "preset_params": {
+            "preset_idx": 0.0,
+            "iterations": 5.0,
+            "angle": 25.7,
+            "length": 8.0,
+            "length_decay": 0.90,
+            "palette_idx": 0.0,
+        },
+        "goal_metric": "n_segments",
+        "goal_op": ">=",
+        "goal_target": 100.0,
+        "goal_desc": "Grow an L-System plant with at least 100 rendered segments",
+        "coding_challenge": (
+            "# 🎯 HANDS-ON CODING CHALLENGE 10.1:\n"
+            "# Watch parallel string rewriting grow exponentially!\n\n"
+            "from workbench.labs.lsystem_plant import rewrite\n\n"
+            "axiom = 'F'\n"
+            "rules = {'F': 'F[+F]F[-F]F'}\n"
+            "for step in range(1, 5):\n"
+            "    s = rewrite(axiom, rules, step)\n"
+            "    print(f'Gen {step}: {len(s):4d} symbols | segments = {s.count(\"F\")}')\n"
+        )
+    },
+    {
+        "id": "lesson_10_2",
+        "track": "Track 10: L-System Plants (Botanical Fractals)",
+        "title": "10.2 Infinite Perimeter Paradox: Koch Snowflake & Ferns",
+        "grade_level": "Ages 12+ / Middle & High School",
+        "lab_id": "lsystem_plant",
+        "badge": "❄️ Fractal Botanist",
+        "story": (
+            "The Koch Snowflake starts as an equilateral triangle and replaces every edge with 4 shorter edges "
+            "each step. Its perimeter grows by 4/3 every generation toward INFINITY, yet its area stays finite!"
+        ),
+        "steps": [
+            "1. Click '🎯 Load Lesson Preset' to draw the Koch Snowflake at 4 iterations.",
+            "2. Try right-clicking the canvas to switch seasonal palettes (Winter, Spring, Autumn)!",
+            "3. Reach >= 500 segments in your L-system geometry and check your mission goal!"
+        ],
+        "preset_params": {
+            "preset_idx": 3.0,
+            "iterations": 4.0,
+            "angle": 60.0,
+            "length": 6.0,
+            "length_decay": 1.0,
+            "palette_idx": 3.0,
+        },
+        "goal_metric": "best_ever",
+        "goal_op": ">=",
+        "goal_target": 500.0,
+        "goal_desc": "Generate >= 500 fractal segments in L-System Plant Generator",
+        "coding_challenge": (
+            "# 🎯 HANDS-ON CODING CHALLENGE 10.2:\n"
+            "# Compute Koch Snowflake edge count and perimeter growth!\n\n"
+            "from workbench.labs.lsystem_plant import LSystemPlantLab\n\n"
+            "lab = LSystemPlantLab()\n"
+            "lab.update_param('preset', 'koch_snowflake')\n"
+            "lab.update_param('iterations', 4)\n"
+            "st = lab.get_state()\n"
+            "print(f\"Preset: {st['preset_name']} | Segments: {st['n_segments']} | Compute: {st['compute_ms']} ms\")\n"
+        )
     }
 ]
 
 
 # ==============================================================================
-# 35 INTERACTIVE LAB EXAMPLES / PRESETS (5 FOR EACH OF THE 7 AI LABS)
+# 50 INTERACTIVE LAB EXAMPLES / PRESETS (5 FOR EACH OF THE 10 LABS)
 # ==============================================================================
 LAB_EXAMPLES: Dict[str, List[Dict[str, Any]]] = {
     "moon_lander": [
@@ -876,6 +1121,102 @@ LAB_EXAMPLES: Dict[str, List[Dict[str, Any]]] = {
             "title": "Ex 5: Ultra-Light 9 KB L2-Cache Potato Config (D=16, 4H)",
             "desc": "4 heads x 16-dim uses just 8.8 KB of L2 cache while running at 8,700+ tok/s in native C99.",
             "params": {"window_size": 48.0, "decay": 0.9990, "alpha": 0.40, "head_dim": 16.0, "use_qk_norm": 1.0, "distractor_gap": 128.0, "num_heads": 4.0},
+        },
+    ],
+    "atom_physics": [
+        {
+            "id": "ap_ex1",
+            "title": "Ex 1: Room-Temp Water Synthesis (H2O, 298 K)",
+            "desc": "Polar covalent Oxygen + 2 Hydrogen synthesis at 298 K.",
+            "params": {"temperature_k": 298.0, "coulomb_factor": 1.2, "bond_threshold": 75.0, "electron_speed": 1.2, "pop_atoms": 6.0, "target_molecule": 0.0},
+        },
+        {
+            "id": "ap_ex2",
+            "title": "Ex 2: Dry-Ice Carbon Dioxide (CO2 Linear Double Bond)",
+            "desc": "Symmetrical linear O=C=O molecule formation at 260 K.",
+            "params": {"temperature_k": 260.0, "coulomb_factor": 1.4, "bond_threshold": 80.0, "electron_speed": 1.4, "pop_atoms": 6.0, "target_molecule": 1.0},
+        },
+        {
+            "id": "ap_ex3",
+            "title": "Ex 3: Methane Gas Tetrahedral Cage (CH4)",
+            "desc": "Carbon + 4 Hydrogens forming covalent tetrahedral symmetry.",
+            "params": {"temperature_k": 340.0, "coulomb_factor": 1.3, "bond_threshold": 85.0, "electron_speed": 1.6, "pop_atoms": 8.0, "target_molecule": 2.0},
+        },
+        {
+            "id": "ap_ex4",
+            "title": "Ex 4: Ionic Halite Salt Crystal (Na+ Cl-)",
+            "desc": "High Coulomb attraction snaps Sodium and Chlorine ions together.",
+            "params": {"temperature_k": 320.0, "coulomb_factor": 2.0, "bond_threshold": 90.0, "electron_speed": 1.2, "pop_atoms": 6.0, "target_molecule": 3.0},
+        },
+        {
+            "id": "ap_ex5",
+            "title": "Ex 5: Atmospheric Oxygen Plasma (O2, 650 K)",
+            "desc": "High thermal energy diatomic Oxygen collisions.",
+            "params": {"temperature_k": 650.0, "coulomb_factor": 1.5, "bond_threshold": 70.0, "electron_speed": 2.4, "pop_atoms": 8.0, "target_molecule": 4.0},
+        },
+    ],
+    "fractal_explorer": [
+        {
+            "id": "fr_ex1",
+            "title": "Ex 1: Classic Mandelbrot Cardioid Overview",
+            "desc": "Full complex plane overview from -2.2 to +0.8 with 80 iterations.",
+            "params": {"preset_idx": 0.0, "max_iter": 80.0, "palette_idx": 0.0, "zoom_level": 0.0, "julia_re": -0.73, "julia_im": 0.19},
+        },
+        {
+            "id": "fr_ex2",
+            "title": "Ex 2: Seahorse Valley Deep Spirals",
+            "desc": "Zoomed into c ≈ -0.745 + 0.113i surrounded by curling seahorse tails.",
+            "params": {"preset_idx": 1.0, "max_iter": 140.0, "palette_idx": 1.0, "zoom_level": 3.0, "julia_re": -0.73, "julia_im": 0.19},
+        },
+        {
+            "id": "fr_ex3",
+            "title": "Ex 3: Elephant Valley Golden Boundary",
+            "desc": "Trunk-like spirals along the eastern Mandelbrot bulb.",
+            "params": {"preset_idx": 2.0, "max_iter": 120.0, "palette_idx": 2.0, "zoom_level": 2.5, "julia_re": -0.73, "julia_im": 0.19},
+        },
+        {
+            "id": "fr_ex4",
+            "title": "Ex 4: Spiral Julia Set (c = -0.73 + 0.19i)",
+            "desc": "Fixed c produces swirling galaxy arms across z_0.",
+            "params": {"preset_idx": 3.0, "max_iter": 100.0, "palette_idx": 3.0, "zoom_level": 0.0, "julia_re": -0.73, "julia_im": 0.19},
+        },
+        {
+            "id": "fr_ex5",
+            "title": "Ex 5: Lightning Dendrite Julia (c = 0 + 1i)",
+            "desc": "Branching fractal lightning bolts with Neon gradient.",
+            "params": {"preset_idx": 6.0, "max_iter": 90.0, "palette_idx": 5.0, "zoom_level": 0.0, "julia_re": 0.0, "julia_im": 1.0},
+        },
+    ],
+    "lsystem_plant": [
+        {
+            "id": "ls_ex1",
+            "title": "Ex 1: Classic Fractal Oak Tree (Iter=5)",
+            "desc": "Balanced 25.7° symmetric branching tree in Botanical green.",
+            "params": {"preset_idx": 0.0, "iterations": 5.0, "angle": 25.7, "length": 8.0, "length_decay": 0.90, "palette_idx": 0.0},
+        },
+        {
+            "id": "ls_ex2",
+            "title": "Ex 2: Barnsley-Style Botanical Fern (Iter=5)",
+            "desc": "Dual-rule recursive frond arching gracefully.",
+            "params": {"preset_idx": 1.0, "iterations": 5.0, "angle": 25.0, "length": 6.0, "length_decay": 0.92, "palette_idx": 2.0},
+        },
+        {
+            "id": "ls_ex3",
+            "title": "Ex 3: Koch Snowflake Winter Crystal (60°)",
+            "desc": "Infinite perimeter enclosing finite triangular area.",
+            "params": {"preset_idx": 3.0, "iterations": 4.0, "angle": 60.0, "length": 6.0, "length_decay": 1.0, "palette_idx": 3.0},
+        },
+        {
+            "id": "ls_ex4",
+            "title": "Ex 4: Sierpinski Triangle Gasket (120°)",
+            "desc": "Recursive triangles inside triangles via 2-symbol grammar.",
+            "params": {"preset_idx": 4.0, "iterations": 5.0, "angle": 120.0, "length": 7.0, "length_decay": 1.0, "palette_idx": 4.0},
+        },
+        {
+            "id": "ls_ex5",
+            "title": "Ex 5: Heighway Dragon Curve (Iter=8, 90°)",
+            "desc": "Paper-folding fractal curve in fiery gradient colours.",
+            "params": {"preset_idx": 5.0, "iterations": 8.0, "angle": 90.0, "length": 6.0, "length_decay": 1.0, "palette_idx": 5.0},
         },
     ],
 }

@@ -859,6 +859,14 @@ class ClassroomHubManager:
                 "Comment l'augmentation de max_iter modifie-t-elle la précision visuelle dans la vallée des hippocampes ?",
             ][:count]
 
+        if subject == "lsystem_plant":
+            return [
+                "Dans un L-système (Lindenmayer), quel est le rôle de l'axiome de départ et des règles appliquées en parallèle ?",
+                "Que signifient les symboles '[' et ']' pour la tortue graphique lors du tracé d'un arbre fractal ?",
+                "Si la règle F -> F[+F]F[-F]F remplace chaque segment par 5 segments, combien de segments obtient-on après 4 générations ?",
+                "Pourquoi le flocon de Koch possède-t-il un périmètre infini tout en enfermant une aire finie ?",
+            ][:count]
+
         try:
             from workbench.learning_games import (
                 MATH_QUESTIONS,

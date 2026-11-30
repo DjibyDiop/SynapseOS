@@ -150,6 +150,41 @@ class TestSynapseWorkbenchLabs(unittest.TestCase):
         code = generate_lab_python_code("fractal_explorer", lab.params, stats)
         self.assertIn("FractalExplorerLab", code)
 
+    def test_lab10_lsystem_plant_generator(self):
+        from workbench.labs.lsystem_plant import (
+            LSystemPlantLab,
+            PRESET_KEYS,
+            PALETTE_NAMES,
+            rewrite,
+        )
+        lab = LSystemPlantLab()
+        self.assertEqual(len(PRESET_KEYS), 8)
+        self.assertEqual(len(PALETTE_NAMES), 7)
+
+        # Parallel rewriting length growth verification (Algae Fibonacci)
+        s = rewrite("A", {"A": "AB", "B": "A"}, 5)
+        self.assertEqual(len(s), 13)  # Fibonacci F_7 = 13
+
+        # Koch snowflake edge count: 3 * 4^2 = 48 segments at 2 iterations
+        lab.update_param("preset", "koch_snowflake")
+        lab.update_param("iterations", 2)
+        segs = lab.render_segments(400, 300)
+        self.assertEqual(len(segs), 48)
+        # All fitted coordinates stay within padded canvas bounds
+        for x1, y1, x2, y2, _d in segs:
+            self.assertTrue(0.0 <= x1 <= 400.0 and 0.0 <= x2 <= 400.0)
+            self.assertTrue(0.0 <= y1 <= 300.0 and 0.0 <= y2 <= 300.0)
+
+        # Slider contract & fast_forward
+        for spec in lab.VARIABLE_SPECS:
+            self.assertIn(spec["key"], lab.params)
+        stats = lab.fast_forward_generations(4)
+        self.assertGreater(stats["n_segments"], 0)
+        self.assertGreater(stats["best_ever"], 0.0)
+        self.assertIn("params", stats)
+        code = generate_lab_python_code("lsystem_plant", lab.params, stats)
+        self.assertIn("LSystemPlantLab", code)
+
     def test_prime_c_engine_and_compressor(self):
         from cortex.prime_window import CortexSlidingWindowCompressor, benchmark_c_prime_engine, is_c_prime_available
         bench = benchmark_c_prime_engine(num_heads=8, head_dim=64, steps=200)

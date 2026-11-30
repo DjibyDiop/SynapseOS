@@ -4,9 +4,12 @@ Prey agents evolve sensory weights for food foraging, flock cohesion, and predat
 evasion, while Predators evolve pursuit and interception behaviors.
 """
 
+import ctypes
 import math
 import random
 from typing import Dict, Any, List, Tuple
+
+from workbench.labs.c_sim_bridge import SYNAPSE_C_CORE
 
 
 class SwarmAgent:
@@ -126,9 +129,6 @@ class SwarmEcosystemLab:
         self.params["food_count"] = float(len(self.foods))
 
     def step_physics(self) -> bool:
-        from workbench.labs.c_sim_bridge import SYNAPSE_C_CORE
-        import ctypes
-
         vis = self.params["vision_radius"]
         prey_spd = self.params["prey_speed"]
         pred_spd = self.params["predator_speed"]
@@ -185,77 +185,128 @@ class SwarmEcosystemLab:
                 return True
             return False
 
-        # Update Prey (Pure-Python Fallback)
-        for p in self.prey:
+        # Update Prey (Optimized Pure-Python Fallback for potato CPUs)
+        sqrt = math.sqrt
+        hypot = math.hypot
+        foods = self.foods
+        prey_list = self.prey
+        pred_list = self.predators
+        w = self.width
+        h = self.height
+        vis_sq = vis * vis
+        vis_food = vis * 1.4
+        vis_food_sq = vis_food * vis_food
+        vis_coh = vis * 0.7
+        vis_coh_sq = vis_coh * vis_coh
+        sep_sq = 22.0 * 22.0
+        margin = 35.0
+        w_margin = w - margin
+        h_margin = h - margin
+
+        for p in prey_list:
+            px, py = p.x, p.y
+            g0, g1, g2, g3 = p.genes[0], p.genes[1], p.genes[2], p.genes[3]
             fx, fy = 0.0, 0.0
-            # 1. Nearest food attraction
-            if self.foods:
-                nf = min(self.foods, key=lambda f: (f[0] - p.x) ** 2 + (f[1] - p.y) ** 2)
-                d = math.hypot(nf[0] - p.x, nf[1] - p.y)
-                if 1e-3 < d < vis * 1.4:
-                    fx += ((nf[0] - p.x) / d) * p.genes[0]
-                    fy += ((nf[1] - p.y) / d) * p.genes[0]
-                if d < 10.0:
-                    p.score += 15.0
-                    p.energy = min(150.0, p.energy + 25.0)
-                    idx = self.foods.index(nf)
-                    self.foods[idx] = (random.uniform(25, self.width - 25), random.uniform(25, self.height - 25))
+
+            # 1. Nearest food attraction (no lambda allocation)
+            if n_food:
+                best_idx = 0
+                best_d2 = 1e18
+                for idx in range(n_food):
+                    ffx, ffy = foods[idx]
+                    dx = ffx - px
+                    dy = ffy - py
+                    d2 = dx * dx + dy * dy
+                    if d2 < best_d2:
+                        best_d2 = d2
+                        best_idx = idx
+                if 1e-6 < best_d2 < vis_food_sq:
+                    ffx, ffy = foods[best_idx]
+                    d = sqrt(best_d2)
+                    fx += ((ffx - px) / d) * g0
+                    fy += ((ffy - py) / d) * g0
+                    if best_d2 < 100.0:
+                        p.score += 15.0
+                        p.energy = min(150.0, p.energy + 25.0)
+                        foods[best_idx] = (random.uniform(25, w - 25), random.uniform(25, h - 25))
 
             # 2. Predator evasion
-            for pred in self.predators:
-                d = math.hypot(pred.x - p.x, pred.y - p.y)
-                if 1e-3 < d < vis:
-                    weight = (vis / d) * p.genes[1]
-                    fx -= ((pred.x - p.x) / d) * weight
-                    fy -= ((pred.y - p.y) / d) * weight
+            for pred in pred_list:
+                dx = pred.x - px
+                dy = pred.y - py
+                d2 = dx * dx + dy * dy
+                if 1e-6 < d2 < vis_sq:
+                    d = sqrt(d2)
+                    weight = (vis / d) * g1
+                    fx -= (dx / d) * weight
+                    fy -= (dy / d) * weight
 
-            # 3. Flock separation & cohesion
-            for other in self.prey:
+            # 3. Flock separation & cohesion (squared-distance prefilter skips ~80% of sqrts)
+            coh_scale = g2 * 0.15
+            for other in prey_list:
                 if other is p:
                     continue
-                d = math.hypot(other.x - p.x, other.y - p.y)
-                if 1e-3 < d < 22.0:
-                    fx -= ((other.x - p.x) / d) * p.genes[3]
-                    fy -= ((other.y - p.y) / d) * p.genes[3]
-                elif 22.0 <= d < vis * 0.7:
-                    fx += ((other.x - p.x) / d) * (p.genes[2] * 0.15)
-                    fy += ((other.y - p.y) / d) * (p.genes[2] * 0.15)
+                dx = other.x - px
+                dy = other.y - py
+                d2 = dx * dx + dy * dy
+                if d2 >= vis_coh_sq or d2 <= 1e-6:
+                    continue
+                d = sqrt(d2)
+                if d2 < sep_sq:
+                    fx -= (dx / d) * g3
+                    fy -= (dy / d) * g3
+                else:
+                    fx += (dx / d) * coh_scale
+                    fy += (dy / d) * coh_scale
 
             # Soft wall repulsion
-            margin = 35.0
-            if p.x < margin:
+            if px < margin:
                 fx += 1.5
-            elif p.x > self.width - margin:
+            elif px > w_margin:
                 fx -= 1.5
-            if p.y < margin:
+            if py < margin:
                 fy += 1.5
-            elif p.y > self.height - margin:
+            elif py > h_margin:
                 fy -= 1.5
 
-            p.vx = p.vx * 0.85 + fx * 0.45
-            p.vy = p.vy * 0.85 + fy * 0.45
-            spd = math.hypot(p.vx, p.vy)
+            nvx = p.vx * 0.85 + fx * 0.45
+            nvy = p.vy * 0.85 + fy * 0.45
+            spd = hypot(nvx, nvy)
             if spd > prey_spd:
-                p.vx = (p.vx / spd) * prey_spd
-                p.vy = (p.vy / spd) * prey_spd
-            p.x = max(8.0, min(self.width - 8.0, p.x + p.vx))
-            p.y = max(8.0, min(self.height - 8.0, p.y + p.vy))
+                inv = prey_spd / spd
+                nvx *= inv
+                nvy *= inv
+            p.vx, p.vy = nvx, nvy
+            nx = px + nvx
+            ny = py + nvy
+            p.x = 8.0 if nx < 8.0 else (w - 8.0 if nx > w - 8.0 else nx)
+            p.y = 8.0 if ny < 8.0 else (h - 8.0 if ny > h - 8.0 else ny)
             p.score += 0.1
 
         # Update Predators
-        for pred in self.predators:
+        for pred in pred_list:
             fx, fy = 0.0, 0.0
-            if self.prey:
-                target = min(self.prey, key=lambda p: (p.x - pred.x) ** 2 + (p.y - pred.y) ** 2)
-                d = math.hypot(target.x - pred.x, target.y - pred.y)
-                if d > 1e-3:
-                    fx += ((target.x - pred.x) / d) * pred.genes[0]
-                    fy += ((target.y - pred.y) / d) * pred.genes[0]
-                if d < 11.0:
+            if n_prey:
+                prx, pry = pred.x, pred.y
+                target = prey_list[0]
+                best_d2 = (target.x - prx) ** 2 + (target.y - pry) ** 2
+                for p in prey_list[1:]:
+                    dx = p.x - prx
+                    dy = p.y - pry
+                    d2 = dx * dx + dy * dy
+                    if d2 < best_d2:
+                        best_d2 = d2
+                        target = p
+                if best_d2 > 1e-6:
+                    d = sqrt(best_d2)
+                    pg0 = pred.genes[0]
+                    fx += ((target.x - prx) / d) * pg0
+                    fy += ((target.y - pry) / d) * pg0
+                if best_d2 < 121.0:
                     pred.score += 25.0
                     target.score = max(0.0, target.score - 12.0)
-                    target.x = random.uniform(40, self.width - 40)
-                    target.y = random.uniform(40, self.height - 40)
+                    target.x = random.uniform(40, w - 40)
+                    target.y = random.uniform(40, h - 40)
 
             pred.vx = pred.vx * 0.88 + fx * 0.42
             pred.vy = pred.vy * 0.88 + fy * 0.42

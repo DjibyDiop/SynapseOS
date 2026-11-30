@@ -4,8 +4,8 @@ Synapse Studio: Potato-Grade Point-and-Click AI Experimentation & Classroom Work
 Built with native Linux GTK3 + Cairo (<25 MB RAM, 60 FPS, zero Electron bloat).
 
 Features:
-  - 6 Interactive Real-Time AI Labs (NEAT Moon Lander, Lidar Car, RL GridWorld, CartPole, MLP Backprop, Swarm)
-  - 10 Follow-Along School Tutorials & Gamified Mission Badges (`curriculum.py`)
+  - 10 Interactive Real-Time AI, Science & Math Labs (Moon Lander, Lidar Car, RL GridWorld, CartPole, MLP, Swarm, PRIME Attention, Atom Physics, Fractal Explorer, L-System Plants)
+  - 14+ Follow-Along School Tutorials, K-12 Curricula & Gamified Mission Badges (`curriculum.py`)
   - Editable Hands-On Python Coding Sandbox with Safe Subprocess Runner & Kid-Friendly Hints (`sandbox_runner.py`)
   - Live Neural Topology Visualizer & Built-in `Cortex-Phi3` AI Tutor
 """
@@ -33,6 +33,7 @@ from workbench.labs.swarm_ecosystem import SwarmEcosystemLab
 from workbench.labs.prime_attention_lab import PrimeAttentionLab
 from workbench.labs.atom_physics import AtomPhysicsLab
 from workbench.labs.fractal_explorer import FractalExplorerLab
+from workbench.labs.lsystem_plant import LSystemPlantLab
 from workbench.code_generator import generate_lab_python_code
 from workbench.curriculum import (
     SCHOOL_CURRICULUM,
@@ -268,6 +269,7 @@ class SynapseStudioWindow(Gtk.Window):
         ("prime_attention", "⚡ 7. PRIME Moment Sliding-Window Attention (O(1) Vault)"),
         ("atom_physics", "⚛ 8. Atom & Molecule Physics (Quantum & Chemical Dynamics)"),
         ("fractal_explorer", "🌀 9. Fractal Explorer (Mandelbrot & Julia Sets)"),
+        ("lsystem_plant",    "🌿 10. L-System Plant Generator (Botanical Fractals)"),
     ]
 
     def __init__(self):
@@ -293,6 +295,7 @@ class SynapseStudioWindow(Gtk.Window):
             "prime_attention": PrimeAttentionLab(),
             "atom_physics": AtomPhysicsLab(),
             "fractal_explorer": FractalExplorerLab(),
+            "lsystem_plant": LSystemPlantLab(),
         }
         self.active_lab_id = "moon_lander"
         self.active_lesson_id = SCHOOL_CURRICULUM[0]["id"]
@@ -1772,6 +1775,7 @@ class SynapseStudioWindow(Gtk.Window):
             ("prime_attention", "PRIME Memory Vault"),
             ("atom_physics", "Atom & Molecule (Physics)"),
             ("fractal_explorer", "Fractal Explorer (Math)"),
+            ("lsystem_plant",    "L-System Plants (Botany)"),
         ]
         lab_lines = []
         for lid, lname in lab_names:
@@ -2277,6 +2281,18 @@ class SynapseStudioWindow(Gtk.Window):
             self._set_cortex_message(
                 f"★ {action} at ({st['cx']:+.5f}, {st['cy']:+.5f}i) | Radius={st['radius']:.6g}"
             )
+        elif lid == "lsystem_plant":
+            # Left-click cycles to next preset, right-click cycles palette
+            if getattr(event, "button", 1) == 3:
+                cur_pal = int(round(lab.params.get("palette_idx", 0)))
+                lab.update_param("palette_idx", cur_pal + 1)
+            else:
+                lab.fast_forward_generations(1)
+            self._populate_sliders()
+            t = lab.get_telemetry()
+            self._set_cortex_message(
+                f"🌿 L-System: {t['preset_name']} ({t['palette']}) — {t['n_segments']} segments | {t['compute_ms']:.1f} ms"
+            )
 
         self.sim_canvas.queue_draw()
         return True
@@ -2307,6 +2323,8 @@ class SynapseStudioWindow(Gtk.Window):
             self._render_atom_physics(cr, w, h)
         elif lid == "fractal_explorer":
             self._render_fractal_explorer(cr, w, h)
+        elif lid == "lsystem_plant":
+            self._render_lsystem_plant(cr, w, h)
         return False
 
     def _render_moon_lander(self, cr: cairo.Context, w: float, h: float) -> None:
@@ -4231,6 +4249,84 @@ class SynapseStudioWindow(Gtk.Window):
         cr.show_text(
             f"Render: {elapsed_ms:.1f} ms @ {mpix_s:.2f} Mpix/s  |  "
             f"Best: {state['best_ever']:.3f} Mpix/s  |  Frames: {state['total_frames']}"
+        )
+
+    def _render_lsystem_plant(self, cr: cairo.Context, w: float, h: float) -> None:
+        """
+        Cairo renderer for Lab 10 — L-System Plant Generator.
+        Batches line segments by branch depth so complex fractals draw in <10 ms on potato CPUs.
+        """
+        lab: LSystemPlantLab = self.labs["lsystem_plant"]
+        hud_h = 72.0
+        canvas_h = max(40.0, h - hud_h)
+        canvas_w = max(40.0, w)
+
+        # Subtle botanical radial/dark sky background
+        cr.set_source_rgb(0.04, 0.06, 0.08)
+        cr.rectangle(0, 0, canvas_w, canvas_h)
+        cr.fill()
+
+        segs = lab.get_fitted_segments(canvas_w, canvas_h, pad=24.0)
+        state = lab.get_state()
+        max_d = max(state["max_depth"], 1)
+
+        # Group segments by depth level -> 1 Cairo stroke() per depth level
+        by_depth: Dict[int, List[Tuple[float, float, float, float]]] = {}
+        for x1, y1, x2, y2, d in segs:
+            by_depth.setdefault(d, []).append((x1, y1, x2, y2))
+
+        for d, d_segs in sorted(by_depth.items()):
+            r, g, b = lab.segment_color(d)
+            cr.set_source_rgb(r / 255.0, g / 255.0, b / 255.0)
+            lw = max(0.8, 3.2 - (d / max(max_d, 1)) * 2.3)
+            cr.set_line_width(lw)
+            cr.new_path()
+            for x1, y1, x2, y2 in d_segs:
+                cr.move_to(x1, y1)
+                cr.line_to(x2, y2)
+            cr.stroke()
+
+        # Bottom HUD bar
+        hud_y = canvas_h
+        cr.set_source_rgba(0.06, 0.08, 0.13, 0.94)
+        cr.rectangle(0, hud_y, w, hud_h)
+        cr.fill()
+        cr.set_source_rgb(0.25, 0.55, 0.40)
+        cr.set_line_width(1.5)
+        cr.move_to(0, hud_y)
+        cr.line_to(w, hud_y)
+        cr.stroke()
+
+        cr.set_source_rgb(0.55, 0.98, 0.72)
+        cr.set_font_size(12.0)
+        cr.move_to(10, hud_y + 16)
+        cr.show_text(
+            f"🌿 Lab 10: {state['preset_name']}  |  Axiom: {state['axiom']}  |  Rules: {state['rules_str']}"
+        )
+
+        cr.set_source_rgb(0.80, 0.88, 0.94)
+        cr.set_font_size(10.0)
+        cr.move_to(10, hud_y + 30)
+        cr.show_text(
+            f"Iter: {state['iterations']}  |  Angle: {state['angle']}°  |  "
+            f"Decay: {state['length_decay']}  |  Palette: {state['palette']}  (Click=Next, Right-Click=Palette)"
+        )
+
+        cr.set_source_rgb(0.95, 0.85, 0.45)
+        cr.set_font_size(9.5)
+        cr.move_to(10, hud_y + 45)
+        fact = state.get("math_fact", "")
+        max_chars = max(20, int(w / 6.8))
+        if len(fact) > max_chars:
+            fact = fact[:max_chars - 1] + "…"
+        cr.show_text(fact)
+
+        cr.set_source_rgb(0.60, 0.75, 0.90)
+        cr.set_font_size(9.0)
+        cr.move_to(10, hud_y + 59)
+        cr.show_text(
+            f"Segments: {state['n_segments']:,}  |  L-String Length: {state['lstring_len']:,} chars  |  "
+            f"Compute: {state['compute_ms']:.2f} ms  |  Best Peak: {int(state['best_ever']):,} segs"
         )
 
 

@@ -437,13 +437,13 @@ class TestFastSubMillisecondAndClassroomHub(unittest.TestCase):
         from cortex.engine import CortexEngine
 
         hub = ClassroomHubManager(enable_udp=False)
-        for subj in ("math", "science", "atom_physics", "fractal_explorer"):
+        for subj in ("math", "science", "atom_physics", "fractal_explorer", "lsystem_plant"):
             qs = hub.generate_subject_worksheet_questions(subject=subj, count=4, lang="fr")
             self.assertEqual(len(qs), 4)
             html = hub.export_printable_worksheet(title=f"Eval {subj}", lab_id=subj, questions=qs)
             self.assertIn("SynapseOS", html)
 
-        # Verify Level 8 & Level 9 in Kid Arcade (works even headless without gi)
+        # Verify Level 8, Level 9 & Level 10 in Kid Arcade (works even headless without gi)
         kav_path = os.path.join(os.path.dirname(__file__), "..", "workbench", "kid_arcade_view.py")
         with open(kav_path, "r", encoding="utf-8") as f:
             kav_src = f.read()
@@ -451,8 +451,10 @@ class TestFastSubMillisecondAndClassroomHub(unittest.TestCase):
         self.assertIn("Level 8: Quantum Molecule Builder", kav_src)
         self.assertIn('"lab_id": "fractal_explorer"', kav_src)
         self.assertIn("Level 9: Infinite Fractal Explorer", kav_src)
+        self.assertIn('"lab_id": "lsystem_plant"', kav_src)
+        self.assertIn("Level 10: L-System Plant Studio", kav_src)
 
-        # Verify FTS5 KB entries for Lab 8, Lab 9 and Learning Games
+        # Verify FTS5 KB entries for Lab 8, Lab 9, Lab 10 and Learning Games
         ce = CortexEngine()
         r_atom = ce.kb.search_ai("atom physics", limit=1)
         self.assertTrue(len(r_atom) >= 1)
@@ -460,6 +462,9 @@ class TestFastSubMillisecondAndClassroomHub(unittest.TestCase):
         r_frac = ce.kb.search_ai("mandelbrot fractal", limit=1)
         self.assertTrue(len(r_frac) >= 1)
         self.assertIn("Fractal", r_frac[0]["title"])
+        r_lsys = ce.kb.search_ai("lsystem plant fern", limit=1)
+        self.assertTrue(len(r_lsys) >= 1)
+        self.assertIn("L-System", r_lsys[0]["title"])
         r_games = ce.kb.search_ai("learning games", limit=1)
         self.assertTrue(len(r_games) >= 1)
         self.assertIn("Learning Games", r_games[0]["title"])

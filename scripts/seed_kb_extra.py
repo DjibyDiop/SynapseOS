@@ -72,6 +72,24 @@ def seed():
             }),
             "from workbench.labs.fractal_explorer import FractalExplorerLab\nlab = FractalExplorerLab()\nlab.update_param('preset', 'seahorse')\nlab.update_param('max_iter', 120)\nstats = lab.fast_forward_generations(5)\nprint('Avg throughput (Mpix/s):', stats['avg_mpix_per_sec'])",
             "Use higher max_iter (120-240) when zooming deep into Seahorse Valley to resolve delicate spiral filaments. Left-click zooms in at cursor; right-click zooms out."
+        ),
+        (
+            "lsystem_plant_botanical_fractals",
+            "Formal Grammars & Botanical Fractals",
+            "lsystem l-system lindenmayer plant tree fern koch snowflake sierpinski dragon curve turtle graphics botany",
+            "🌿 Lab 10: L-System Plant Generator (Botanical Fractals)",
+            "An offline parallel string-rewriting lab simulating Aristid Lindenmayer's 1968 botanical grammars. Starting from an axiom string, rewriting rules expand every symbol simultaneously each generation. A turtle-graphics stack ([ push / ] pop) turns symbols F, G, +, - into branching fractal trees, ferns, bushes, Koch snowflakes, and Dragon curves.",
+            "Exponential string growth: S_n = apply(rules, S_{n-1}). Koch Curve Hausdorff dimension: D = log(4) / log(3) ≈ 1.2619 (infinite perimeter with finite enclosed area 8/5). Golden Ratio branch scaling: length_decay ≈ 0.618.",
+            json.dumps({
+                "preset_idx": 0,
+                "iterations": 4,
+                "angle": 25.7,
+                "length": 8.0,
+                "length_decay": 0.90,
+                "palette_idx": 0
+            }),
+            "from workbench.labs.lsystem_plant import LSystemPlantLab\nlab = LSystemPlantLab()\nlab.update_param('preset', 'fern_frond')\nlab.update_param('iterations', 5)\nstats = lab.get_telemetry()\nprint('Segments:', stats['n_segments'], 'Length:', stats['lstring_len'])",
+            "Keep iterations <= 6 for branched trees/ferns to prevent exponential string blow-up on 2009 CPUs; Dragon Curve supports up to 8 iterations cleanly."
         )
     ]
 
