@@ -1,4 +1,4 @@
-# SynapseOS: Potato-Grade Linux Distro & 8-Lab Native AI & Physics Workbench
+# SynapseOS: Potato-Grade Linux Distro & 9-Lab Native AI, Physics & Math Workbench
 
 - **Base OS**: Debian 12 Bookworm (`minbase`, `x86_64`) + Xorg + Openbox + Tint2 + `tty1` autologin (`242 MB` live idle RAM).
 - **Synapse Studio & Synapse Kids Arcade**: Native GTK3 + Cairo 60 FPS AI Workbench (`62.9 MB` full runtime RSS, `3.27 ms/frame` at `1280x720`, `0 KB` texture bloat, `0.09s` cold start) featuring:
@@ -114,6 +114,7 @@ If you want a fast `437 MB` download without the `2.2 GB` LLM weights (still inc
 | **6. Predator-Prey Swarm** | Co-Evolutionary Boids | Prey Flock Size, Predator Count, Vision Radius, Max Speeds, Cohesion Drive, Food Density | `42.8 ms` |
 | **7. PRIME Moment Attention** | Hybrid Sliding Window + $\mathcal{O}(1)$ C99 Memory | Context Tokens ($N$), Local Window ($W$), PRIME Moments ($K$), EMA Decay ($\gamma$), Recall Temp, Threads | `14.2 ms` (`8,737 tok/s` C99) |
 | **8. Atom & Molecule Physics** | Quantum & Chemical Dynamics | Temperature (K), Coulomb Force Multiplier, Bond Distance, Electron Speed, Chamber Population, Target Recipe ($H_2O, CO_2, CH_4, NaCl, O_2$) | `3.9 ms` |
+| **9. Fractal Explorer** | Complex Plane & Chaos Math | Preset (`Mandelbrot`, `Seahorse`, `Elephant`, 4 Julia Sets), Max Iterations, 7 Colour Palettes, Zoom Depth, Julia $c_{re}$ / $c_{im}$ | `< 5 ms` (cached) |
 
 ---
 

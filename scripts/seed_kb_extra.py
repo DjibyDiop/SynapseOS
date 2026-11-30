@@ -54,6 +54,24 @@ def seed():
             }),
             "from workbench.learning_games import LearningGamesEngine\nengine = LearningGamesEngine(lang='en')\nengine.select_game('math')\nq = engine.get_current_question()\nres = engine.submit_answer(q['correct_idx'])\nprint('Correct:', res['is_correct'], 'Points:', res['points_earned'])",
             "Use engine.get_summary_metrics() to inspect student progress. Progress automatically syncs to LearningPackManager and student_profile.json on every answer."
+        ),
+        (
+            "fractal_mandelbrot_julia_math",
+            "Complex Dynamics & Fractal Geometry",
+            "fractal mandelbrot julia complex numbers escape time smooth colouring chaos zoom self similar hausdorff",
+            "🌀 Lab 9: Fractal Explorer (Mandelbrot & Julia Sets)",
+            "An offline real-time complex plane explorer rendering the Mandelbrot set and Julia sets. Points c = a + bi are iterated using z_{n+1} = z_n^2 + c starting at z_0 = 0 (Mandelbrot) or fixed c (Julia). Points whose modulus stays bounded (|z| <= 2) belong to the set and are drawn black, while escaping orbits are coloured smoothly by escape speed.",
+            "Complex quadratic map: z_{n+1} = z_n^2 + c. Escape condition: |z_n|^2 = x_n^2 + y_n^2 > 4. Smooth iteration count: nu = n + 1 - log2(log2(|z_n|)). Main cardioid optimization: q*(q + (x - 1/4)) <= y^2 / 4.",
+            json.dumps({
+                "preset_idx": 0,
+                "max_iter": 80,
+                "palette_idx": 0,
+                "zoom_level": 0.0,
+                "julia_re": -0.73,
+                "julia_im": 0.19
+            }),
+            "from workbench.labs.fractal_explorer import FractalExplorerLab\nlab = FractalExplorerLab()\nlab.update_param('preset', 'seahorse')\nlab.update_param('max_iter', 120)\nstats = lab.fast_forward_generations(5)\nprint('Avg throughput (Mpix/s):', stats['avg_mpix_per_sec'])",
+            "Use higher max_iter (120-240) when zooming deep into Seahorse Valley to resolve delicate spiral filaments. Left-click zooms in at cursor; right-click zooms out."
         )
     ]
 

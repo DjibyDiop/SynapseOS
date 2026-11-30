@@ -110,6 +110,46 @@ class TestSynapseWorkbenchLabs(unittest.TestCase):
         code = generate_lab_python_code("atom_physics", lab.params, stats)
         self.assertIn("AtomPhysicsLab", code)
 
+    def test_lab9_fractal_explorer(self):
+        from workbench.labs.fractal_explorer import (
+            FractalExplorerLab,
+            PALETTE_NAMES,
+            mandelbrot_iter,
+            julia_iter,
+        )
+        lab = FractalExplorerLab()
+        self.assertEqual(len(PALETTE_NAMES), 7)
+        self.assertEqual(len(lab.PRESET_KEYS), 7)
+
+        # Interior origin (0, 0) stays bounded in Mandelbrot set
+        it_in, _ = mandelbrot_iter(0.0, 0.0, 50)
+        self.assertEqual(it_in, 50)
+        # Exterior point (2.5, 0) escapes immediately
+        it_out, _ = mandelbrot_iter(2.5, 0.0, 50)
+        self.assertLess(it_out, 50)
+        # Julia point check
+        jit, _ = julia_iter(3.0, 0.0, -0.4, 0.6, 50)
+        self.assertEqual(jit, 0)
+
+        # Slider & zoom parameter API
+        lab.update_param("max_iter", 100.0)
+        lab.update_param("palette_idx", 2.0)
+        lab.update_param("zoom_at", (160, 120, 0.5, 320, 240))
+        sw, sh, buf, hit1 = lab.get_cached_low_res_grid(120, 80, scale=4)
+        self.assertFalse(hit1)
+        self.assertEqual(len(buf), sw * sh * 3)
+        # Second call with identical params hits cache
+        _, _, _, hit2 = lab.get_cached_low_res_grid(120, 80, scale=4)
+        self.assertTrue(hit2)
+
+        stats = lab.fast_forward_generations(4)
+        self.assertIn("Fractal Explorer", stats["lab"])
+        self.assertGreater(stats["total_pixels"], 0)
+        self.assertGreater(stats["best_ever"], 0.0)
+        self.assertIn("params", stats)
+        code = generate_lab_python_code("fractal_explorer", lab.params, stats)
+        self.assertIn("FractalExplorerLab", code)
+
     def test_prime_c_engine_and_compressor(self):
         from cortex.prime_window import CortexSlidingWindowCompressor, benchmark_c_prime_engine, is_c_prime_available
         bench = benchmark_c_prime_engine(num_heads=8, head_dim=64, steps=200)

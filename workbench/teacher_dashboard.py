@@ -797,6 +797,7 @@ class TeacherDashboardDialog:
         for sid, slbl in [
             ("ai_labs", "🤖 AI Labs (Fusée & Neurones)"),
             ("atom_physics", "⚛️ Lab 8: Atomes & Molécules"),
+            ("fractal_explorer", "🌀 Lab 9: Fractales (Mandelbrot & Julia)"),
             ("math", "📐 Math Quest"),
             ("language", "🔤 Word Voyage"),
             ("geography", "🌍 Geo Explorer"),

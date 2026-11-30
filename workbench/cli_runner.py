@@ -21,6 +21,7 @@ from workbench.labs.nn_playground import NeuralPlaygroundLab
 from workbench.labs.swarm_ecosystem import SwarmEcosystemLab
 from workbench.labs.prime_attention_lab import PrimeAttentionLab
 from workbench.labs.atom_physics import AtomPhysicsLab
+from workbench.labs.fractal_explorer import FractalExplorerLab
 from workbench.code_generator import generate_lab_python_code
 from workbench.curriculum import (
     SCHOOL_CURRICULUM,
@@ -40,6 +41,7 @@ LAB_CLASSES = {
     "swarm_ecosystem": SwarmEcosystemLab,
     "prime_attention": PrimeAttentionLab,
     "atom_physics": AtomPhysicsLab,
+    "fractal_explorer": FractalExplorerLab,
 }
 
 

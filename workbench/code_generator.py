@@ -207,6 +207,32 @@ if __name__ == "__main__":
     print(f"Bond Energy: {{stats['bond_energy_ev']}} eV | Best Stability: {{stats['best_ever']}}%")
 '''
 
+    if lab_id == "fractal_explorer":
+        return f'''#!/usr/bin/env python3
+"""
+SynapseOS Auto-Generated Experiment: Fractal Explorer (Lab 9)
+Renders Mandelbrot & Julia Sets with smooth escape-time colouring.
+PresetIdx: {int(params.get("preset_idx", 0))} | PaletteIdx: {int(params.get("palette_idx", 0))} | MaxIter: {int(params.get("max_iter", 80))}
+"""
+from workbench.labs.fractal_explorer import FractalExplorerLab
+
+CONFIG = {{
+    "preset_idx":  {int(params.get("preset_idx", 0))},
+    "max_iter":    {int(params.get("max_iter", 80))},
+    "palette_idx": {int(params.get("palette_idx", 0))},
+    "zoom_level":  {params.get("zoom_level", 0.0)},
+}}
+
+if __name__ == "__main__":
+    lab = FractalExplorerLab()
+    for k, v in CONFIG.items():
+        lab.update_param(k, v)
+    stats = lab.fast_forward_generations(7)
+    print(f"Fractal Explorer done! Presets visited: {{stats['preset_count']}} | Palettes: {{stats['palette_count']}}")
+    print(f"Best throughput: {{stats['best_ever']}} Mpix/s | Avg: {{stats['avg_mpix_per_sec']}} Mpix/s")
+    print(f"Total pixels rendered: {{stats['total_pixels']:,}}")
+'''
+
     # Swarm Ecosystem
     return f'''#!/usr/bin/env python3
 """

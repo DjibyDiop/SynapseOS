@@ -32,6 +32,7 @@ from workbench.labs.nn_playground import NeuralPlaygroundLab
 from workbench.labs.swarm_ecosystem import SwarmEcosystemLab
 from workbench.labs.prime_attention_lab import PrimeAttentionLab
 from workbench.labs.atom_physics import AtomPhysicsLab
+from workbench.labs.fractal_explorer import FractalExplorerLab
 from workbench.code_generator import generate_lab_python_code
 from workbench.curriculum import (
     SCHOOL_CURRICULUM,
@@ -266,6 +267,7 @@ class SynapseStudioWindow(Gtk.Window):
         ("swarm_ecosystem", "✦ 6. Predator-Prey Swarm (Co-Evolutionary Boids)"),
         ("prime_attention", "⚡ 7. PRIME Moment Sliding-Window Attention (O(1) Vault)"),
         ("atom_physics", "⚛ 8. Atom & Molecule Physics (Quantum & Chemical Dynamics)"),
+        ("fractal_explorer", "🌀 9. Fractal Explorer (Mandelbrot & Julia Sets)"),
     ]
 
     def __init__(self):
@@ -290,6 +292,7 @@ class SynapseStudioWindow(Gtk.Window):
             "swarm_ecosystem": SwarmEcosystemLab(),
             "prime_attention": PrimeAttentionLab(),
             "atom_physics": AtomPhysicsLab(),
+            "fractal_explorer": FractalExplorerLab(),
         }
         self.active_lab_id = "moon_lander"
         self.active_lesson_id = SCHOOL_CURRICULUM[0]["id"]
@@ -1768,6 +1771,7 @@ class SynapseStudioWindow(Gtk.Window):
             ("swarm_ecosystem", "Ocean Flock (Swarm)"),
             ("prime_attention", "PRIME Memory Vault"),
             ("atom_physics", "Atom & Molecule (Physics)"),
+            ("fractal_explorer", "Fractal Explorer (Math)"),
         ]
         lab_lines = []
         for lid, lname in lab_names:
@@ -2261,6 +2265,18 @@ class SynapseStudioWindow(Gtk.Window):
             lab.update_param("distractor_gap", next_g)
             self._populate_sliders()
             self._set_cortex_message(f"★ Cycled Passkey Distractor Gap to N={int(next_g)} tokens!")
+        elif lid == "fractal_explorer":
+            hud_h = 72.0
+            fh = max(4, int(h - hud_h))
+            fw = max(4, int(w))
+            factor = 2.0 if getattr(event, "button", 1) == 3 else 0.5
+            lab.update_param("zoom_at", (int(event.x), int(event.y), factor, fw, fh))
+            self._populate_sliders()
+            st = lab.get_state()
+            action = "Zoomed OUT 2x" if factor > 1.0 else "Zoomed IN 2x"
+            self._set_cortex_message(
+                f"★ {action} at ({st['cx']:+.5f}, {st['cy']:+.5f}i) | Radius={st['radius']:.6g}"
+            )
 
         self.sim_canvas.queue_draw()
         return True
@@ -2289,6 +2305,8 @@ class SynapseStudioWindow(Gtk.Window):
             self._render_prime_attention(cr, w, h)
         elif lid == "atom_physics":
             self._render_atom_physics(cr, w, h)
+        elif lid == "fractal_explorer":
+            self._render_fractal_explorer(cr, w, h)
         return False
 
     def _render_moon_lander(self, cr: cairo.Context, w: float, h: float) -> None:
@@ -3555,6 +3573,12 @@ class SynapseStudioWindow(Gtk.Window):
         elif hasattr(lab, "prey"):
             cr.show_text(f"Swarm Policy ({len(lab.prey)} Prey x 4 Genes)")
             n_mid = min(12, max(4, len(lab.prey) // 5))
+        elif hasattr(lab, "atoms"):
+            cr.show_text(f"Quantum Bonding Graph ({len(lab.atoms)} Atoms)")
+            n_mid = min(12, max(3, len(lab.atoms)))
+        elif hasattr(lab, "viewport"):
+            cr.show_text(f"Complex Orbit Escape Map (Iter={getattr(lab, 'max_iter', 80)})")
+            n_mid = 8
         else:
             cr.show_text(f"RL Value Policy (70 States x 4 Actions)")
             n_mid = 8
@@ -4107,6 +4131,106 @@ class SynapseStudioWindow(Gtk.Window):
             "🎯 Teleported to Student",
             f"Successfully loaded {s_name}'s workspace (Lab: {t_lab})!\n"
             f"Question: \"{student_data.get('question', '')}\""
+        )
+
+
+    def _render_fractal_explorer(self, cr: cairo.Context, w: float, h: float) -> None:
+        """
+        Cairo renderer for Lab 9 — Fractal Explorer.
+        Uses frame-cached grid cells (scale x scale blocks) for responsive 60 FPS on potato CPUs.
+        Displays HUD: preset name, palette, coordinates, math lesson fact, throughput.
+        """
+        from workbench.labs.fractal_explorer import FractalExplorerLab
+        lab: FractalExplorerLab = self.labs["fractal_explorer"]
+        state = lab.get_state()
+
+        # ---- Background ----
+        cr.set_source_rgb(0.04, 0.04, 0.08)
+        cr.rectangle(0, 0, w, h)
+        cr.fill()
+
+        # ---- Fractal canvas area (leave 72px at bottom for HUD) ----
+        hud_h = 72.0
+        fw = int(w)
+        fh = int(h - hud_h)
+        if fw < 8 or fh < 8:
+            return
+
+        lab.update_param("render_size", (fw, fh))
+        scale = 4
+        sw, sh, buf, _hit = lab.get_cached_low_res_grid(fw, fh, scale=scale)
+        cell_w = fw / float(sw)
+        cell_h = fh / float(sh)
+
+        cr.save()
+        for sy in range(sh):
+            y_pos = sy * cell_h
+            row_off = sy * sw * 3
+            for sx in range(sw):
+                off = row_off + sx * 3
+                cr.set_source_rgb(
+                    buf[off] / 255.0,
+                    buf[off + 1] / 255.0,
+                    buf[off + 2] / 255.0,
+                )
+                cr.rectangle(sx * cell_w, y_pos, cell_w + 0.6, cell_h + 0.6)
+                cr.fill()
+        cr.restore()
+
+        elapsed_ms = lab.last_render_ms
+        # Re-read state after render for updated frame count
+        state = lab.get_state()
+
+        # ---- HUD panel ----
+        hud_y = fh
+        cr.set_source_rgba(0.06, 0.06, 0.12, 0.92)
+        cr.rectangle(0, hud_y, w, hud_h)
+        cr.fill()
+
+        # HUD border line
+        cr.set_source_rgb(0.22, 0.44, 0.88)
+        cr.set_line_width(1.0)
+        cr.move_to(0, hud_y)
+        cr.line_to(w, hud_y)
+        cr.stroke()
+
+        # Title row
+        cr.set_source_rgb(0.55, 0.85, 1.0)
+        cr.set_font_size(11.5)
+        cr.move_to(10, hud_y + 16)
+        preset_label = state.get("viewport_label", state.get("preset", ""))
+        julia_tag = "  [Julia Set]" if state.get("is_julia") else "  [Mandelbrot]"
+        cr.show_text(f"🌀 Lab 9: Fractal Explorer — {preset_label}{julia_tag}")
+
+        # Coordinates row
+        cr.set_source_rgb(0.78, 0.88, 0.60)
+        cr.set_font_size(9.5)
+        cr.move_to(10, hud_y + 30)
+        cx_s = f"{state['cx']:+.8f}"
+        cy_s = f"{state['cy']:+.8f}"
+        rad_s = f"{state['radius']:.10f}"
+        cr.show_text(f"Centre: ({cx_s}, {cy_s})    Radius: {rad_s}    Iters: {state['max_iter']}    Palette: {state['palette']}")
+
+        # Math fact row
+        cr.set_source_rgb(0.90, 0.80, 0.40)
+        cr.set_font_size(9.0)
+        cr.move_to(10, hud_y + 44)
+        fact = state.get("math_fact", "")
+        # Truncate to fit canvas width (approx 7px per char)
+        max_chars = max(20, int(w / 7))
+        if len(fact) > max_chars:
+            fact = fact[:max_chars - 1] + "…"
+        cr.show_text(fact)
+
+        # Throughput row
+        cr.set_source_rgb(0.60, 0.70, 0.90)
+        cr.set_font_size(9.0)
+        cr.move_to(10, hud_y + 58)
+        px_total = fw * fh // (scale * scale)
+        mpix_s = (px_total / 1_000_000.0) / max(elapsed_ms / 1000.0, 1e-9)
+        cr.show_text(
+            f"Render: {elapsed_ms:.1f} ms @ {mpix_s:.2f} Mpix/s  |  "
+            f"Best: {state['best_ever']:.3f} Mpix/s  |  Frames: {state['total_frames']}"
         )
 
 

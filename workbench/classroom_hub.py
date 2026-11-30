@@ -851,6 +851,14 @@ class ClassroomHubManager:
                 "Dessinez le modèle de Rutherford-Bohr pour l'atome d'Oxygène (Z=8).",
             ][:count]
 
+        if subject == "fractal_explorer":
+            return [
+                "Pour un nombre complexe z = a + bi, quelle est la valeur de i^2 et comment calcule-t-on |z|^2 ?",
+                "Quelle est la différence entre l'ensemble de Mandelbrot (c variable, z_0=0) et un ensemble de Julia (c fixé, z_0 variable) ?",
+                "Pourquoi les points dont |z| reste borné (|z| <= 2) après N itérations sont-ils colorés en noir ?",
+                "Comment l'augmentation de max_iter modifie-t-elle la précision visuelle dans la vallée des hippocampes ?",
+            ][:count]
+
         try:
             from workbench.learning_games import (
                 MATH_QUESTIONS,

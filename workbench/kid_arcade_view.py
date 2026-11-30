@@ -176,6 +176,24 @@ LEVEL_DATA: List[Dict[str, Any]] = [
         "btn3_en": ("Switch", "Recipe"),
         "btn3_fr": ("Changer", "Molécule"),
     },
+    {
+        "level": 9,
+        "lab_id": "fractal_explorer",
+        "title_en": "Level 9: Infinite Fractal Explorer",
+        "title_fr": "Niveau 9 : Explorateur de Fractales",
+        "speech_en": "Explore infinite complex geometry! Zoom into Mandelbrot valleys or morph sparkling Julia spirals!",
+        "speech_fr": "Explore une géométrie infinie ! Zoome dans la vallée des hippocampes ou change les spirales de Julia !",
+        "obj1_en": "Zoom into a valley",
+        "obj1_fr": "Zoomer dans une vallée",
+        "obj2_en": "Explore Julia spirals",
+        "obj2_fr": "Tester un ensemble Julia",
+        "btn1_en": ("Sharper", "Detail"),
+        "btn1_fr": ("Plus de", "Détails"),
+        "btn2_en": ("Switch", "Colours"),
+        "btn2_fr": ("Couleurs", "Magiques"),
+        "btn3_en": ("Next", "Fractal"),
+        "btn3_fr": ("Autre", "Fractale"),
+    },
 ]
 
 
@@ -1158,6 +1176,8 @@ class SynapseKidsView(Gtk.DrawingArea):
                     self.studio._render_prime_attention(cr, sw, sub_h)
                 elif lid == "atom_physics":
                     self.studio._render_atom_physics(cr, sw, sub_h)
+                elif lid == "fractal_explorer":
+                    self.studio._render_fractal_explorer(cr, sw, sub_h)
                 cr.restore()
 
             # Top-Left "SIMULATION" title + 7 One-Click Level Buttons + Click Hint
@@ -2912,6 +2932,18 @@ class SynapseKidsView(Gtk.DrawingArea):
                     if is_fr
                     else f"Changed target to {lab.target_recipe['name']} ({lab.target_recipe['bond_type']})! Atoms are bonding!"
                 )
+            elif lid == "fractal_explorer":
+                rx, ry, rw, rh = self.hitboxes.get("sim_box", (0.0, 0.0, 400.0, 300.0))
+                local_x = int(max(0, min(rw, x - rx)))
+                local_y = int(max(0, min(rh, y - ry)))
+                lab.update_param("zoom_at", (local_x, local_y, 0.5, max(8, int(rw)), max(8, int(rh))))
+                self.studio._populate_sliders()
+                st = lab.get_state()
+                self.custom_speech = (
+                    f"Zoom x2 ! Coordonnées ({st['cx']:+.4f}, {st['cy']:+.4f}i) — regarde les motifs auto-similaires !"
+                    if is_fr
+                    else f"Zoomed 2x into ({st['cx']:+.4f}, {st['cy']:+.4f}i)! Look at the self-similar patterns!"
+                )
             self.queue_draw()
             return True
 
@@ -2970,6 +3002,14 @@ class SynapseKidsView(Gtk.DrawingArea):
                     f"Agitation thermique activée (350 K) ! La synthèse de {lab.target_recipe['name']} accélère !"
                     if is_fr
                     else f"Thermal agitation boosted to 350 K! {lab.target_recipe['name']} molecules are bonding rapidly!"
+                )
+            elif lid == "fractal_explorer":
+                new_it = 80 if lab.max_iter >= 180 else lab.max_iter + 40
+                lab.update_param("max_iter", float(new_it))
+                self.custom_speech = (
+                    f"Précision fractale réglée à {new_it} itérations ! Les spirales deviennent ultra nettes !"
+                    if is_fr
+                    else f"Fractal precision boosted to {new_it} iterations! Spiral filaments look razor-sharp!"
                 )
             else:
                 lab.fast_forward_generations(15)
@@ -3079,12 +3119,21 @@ class SynapseKidsView(Gtk.DrawingArea):
                     if is_fr
                     else f"Coulomb electrostatic force boosted to {new_c}x! Chemical bonds locking in!"
                 )
+            elif lid == "fractal_explorer":
+                next_pal = (lab.palette_idx + 1) % 7
+                lab.update_param("palette_idx", float(next_pal))
+                st = lab.get_state()
+                self.custom_speech = (
+                    f"Palette magique changée en « {st['palette']} » !"
+                    if is_fr
+                    else f"Switched fractal colour palette to '{st['palette']}'!"
+                )
             self.studio._populate_sliders()
             self.queue_draw()
             return True
 
         if clicked_id == "btn_gravity":
-            self.light_grav = not self.light_grav if lid in ("nn_playground", "raycast_car", "prime_attention", "atom_physics") else True
+            self.light_grav = not self.light_grav if lid in ("nn_playground", "raycast_car", "prime_attention", "atom_physics", "fractal_explorer") else True
             self.stars_score = 3
             self.obj1_done = True
             self.obj2_done = True
@@ -3179,6 +3228,16 @@ class SynapseKidsView(Gtk.DrawingArea):
                     f"Molécule cible : {lab.target_recipe['name']} ({lab.target_recipe['bond_type']}) ! Les atomes cherchent la bonne géométrie !"
                     if is_fr
                     else f"Target Molecule: {lab.target_recipe['name']} ({lab.target_recipe['bond_type']})! Atoms aligning geometric bonds!"
+                )
+            elif lid == "fractal_explorer":
+                cur_p = int(round(lab.params.get("preset_idx", 0.0)))
+                next_p = (cur_p + 1) % len(lab.PRESET_KEYS)
+                lab.update_param("preset_idx", float(next_p))
+                st = lab.get_state()
+                self.custom_speech = (
+                    f"Nouvelle destination fractale : {st['viewport_label']} !"
+                    if is_fr
+                    else f"Warped to fractal destination: {st['viewport_label']}!"
                 )
             self.studio._populate_sliders()
             self.queue_draw()
