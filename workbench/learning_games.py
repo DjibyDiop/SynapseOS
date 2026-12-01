@@ -1676,16 +1676,23 @@ class LearningGamesDialog:
             else:
                 btn.hide()
 
-        self.score_lbl.set_markup(
-            f"<b>Score : {self.engine.score} pts</b> | Combo : {self.engine.combo_streak} 🔥"
-        )
+        self.score_lbl.set_markup(self._format_score_markup())
+
+    def _format_score_markup(self) -> str:
+        rev = self.engine.revision_mastered
+        rev_badge = f" | 🧠 Révisé : {rev}" if rev > 0 else ""
+        return f"<b>Score : {self.engine.score} pts</b> | Combo : {self.engine.combo_streak} 🔥{rev_badge}"
 
     def _on_answer_clicked(self, chosen_idx: int):
         res = self.engine.submit_answer(chosen_idx)
         for btn in self.option_buttons:
             btn.set_sensitive(False)
 
-        tier_note = f"\n<b><span foreground='#38bdf8'>{res['tier_changed_msg']}</span></b>" if res.get("tier_changed_msg") else ""
+        tier_msg = res.get("tier_changed_msg", "")
+        tier_note = f"\n<b><span foreground='#38bdf8'>{tier_msg}</span></b>" if tier_msg else ""
+        if tier_msg and self.engine.sound_enabled:
+            from workbench.audio_feedback import speak_text
+            speak_text(tier_msg, lang=self.lang, enabled=True)
         if res["is_correct"]:
             self.feedback_lbl.set_markup(
                 f"<b><span foreground='#22c55e'>✓ Bravo ! (+{res['points_earned']} pts)</span></b>\n{res['explanation']}{tier_note}"
@@ -1695,9 +1702,7 @@ class LearningGamesDialog:
                 f"<b><span foreground='#ef4444'>✗ Pas tout à fait...</span></b>\n{res['explanation']}{tier_note}"
             )
 
-        self.score_lbl.set_markup(
-            f"<b>Score : {self.engine.score} pts</b> | Combo : {self.engine.combo_streak} 🔥"
-        )
+        self.score_lbl.set_markup(self._format_score_markup())
         self.btn_next.set_sensitive(True)
 
     def _on_toggle_sound(self, btn):
