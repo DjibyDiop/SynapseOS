@@ -12,11 +12,16 @@ Zero-dependency, non-blocking audio chimes and offline Text-To-Speech (TTS):
 Never blocks the GTK UI thread or headless unit tests!
 """
 
+import io
 import os
 import shutil
+import struct
 import subprocess
 import sys
+import tempfile
 import threading
+import wave
+from typing import Sequence
 
 
 def play_chime(kind: str = "correct", enabled: bool = True) -> None:
@@ -56,6 +61,64 @@ def play_chime(kind: str = "correct", enabled: bool = True) -> None:
     t.start()
 
 
+def build_pcm_wav_bytes(samples: Sequence[float], sample_rate: int = 11025) -> bytes:
+    """
+    Encode normalized float samples (typically in [-2.0, 2.0]) into 16-bit mono WAV bytes
+    using Python stdlib (`wave` + `struct`) with zero external dependencies.
+    """
+    if not samples:
+        return b""
+    peak = max(abs(float(s)) for s in samples)
+    # Only attenuate if signal exceeds [-1, 1] so destructive interference (~0) stays silent!
+    norm = (1.0 / peak) if peak > 1.0 else 1.0
+    int_samples = [
+        max(-32767, min(32767, int(round(float(s) * norm * 28000.0))))
+        for s in samples
+    ]
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(int(sample_rate))
+        wf.writeframes(struct.pack("<" + "h" * len(int_samples), *int_samples))
+    return buf.getvalue()
+
+
+def play_wav_bytes(wav_bytes: bytes, enabled: bool = True) -> bool:
+    """
+    Play synthesized 16-bit WAV audio asynchronously in a daemon thread.
+    Safe no-op in headless tests or when sound is disabled.
+    """
+    if not enabled or not wav_bytes or os.environ.get("SYNAPSE_HEADLESS_TEST") == "1":
+        return False
+
+    def _worker():
+        tmp_path = None
+        try:
+            fd, tmp_path = tempfile.mkstemp(prefix="synapse_wave_", suffix=".wav")
+            os.close(fd)
+            with open(tmp_path, "wb") as f:
+                f.write(wav_bytes)
+            if sys.platform.startswith("win"):
+                import winsound
+                winsound.PlaySound(tmp_path, winsound.SND_FILENAME)
+            elif shutil.which("aplay"):
+                subprocess.run(["aplay", "-q", tmp_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+            elif shutil.which("paplay"):
+                subprocess.run(["paplay", tmp_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+        except Exception:
+            pass
+        finally:
+            if tmp_path and os.path.exists(tmp_path):
+                try:
+                    os.remove(tmp_path)
+                except OSError:
+                    pass
+
+    threading.Thread(target=_worker, daemon=True).start()
+    return True
+
+
 def speak_text(text: str, lang: str = "en", enabled: bool = True) -> None:
     """
     Speak text aloud completely offline using `espeak-ng` on Linux (or SAPI on Windows if enabled).
@@ -89,3 +152,61 @@ def speak_text(text: str, lang: str = "en", enabled: bool = True) -> None:
 
     t = threading.Thread(target=_worker, daemon=True)
     t.start()
+
+
+def build_pcm_wav_bytes(samples: Sequence[float], sample_rate: int = 11025) -> bytes:
+    """
+    Encode normalized float samples (typically in [-2.0, 2.0]) into 16-bit mono WAV bytes
+    using Python stdlib (`wave` + `struct`) with zero external dependencies.
+    """
+    if not samples:
+        return b""
+    peak = max(abs(float(s)) for s in samples)
+    # Only attenuate if signal exceeds [-1, 1] so destructive interference (~0) stays silent!
+    norm = (1.0 / peak) if peak > 1.0 else 1.0
+    int_samples = [
+        max(-32767, min(32767, int(round(float(s) * norm * 28000.0))))
+        for s in samples
+    ]
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(int(sample_rate))
+        wf.writeframes(struct.pack("<" + "h" * len(int_samples), *int_samples))
+    return buf.getvalue()
+
+
+def play_wav_bytes(wav_bytes: bytes, enabled: bool = True) -> bool:
+    """
+    Play synthesized 16-bit WAV audio asynchronously in a daemon thread.
+    Safe no-op in headless tests or when sound is disabled.
+    """
+    if not enabled or not wav_bytes or os.environ.get("SYNAPSE_HEADLESS_TEST") == "1":
+        return False
+
+    def _worker():
+        tmp_path = None
+        try:
+            fd, tmp_path = tempfile.mkstemp(prefix="synapse_wave_", suffix=".wav")
+            os.close(fd)
+            with open(tmp_path, "wb") as f:
+                f.write(wav_bytes)
+            if sys.platform.startswith("win"):
+                import winsound
+                winsound.PlaySound(tmp_path, winsound.SND_FILENAME)
+            elif shutil.which("aplay"):
+                subprocess.run(["aplay", "-q", tmp_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+            elif shutil.which("paplay"):
+                subprocess.run(["paplay", tmp_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+        except Exception:
+            pass
+        finally:
+            if tmp_path and os.path.exists(tmp_path):
+                try:
+                    os.remove(tmp_path)
+                except OSError:
+                    pass
+
+    threading.Thread(target=_worker, daemon=True).start()
+    return True

@@ -4,8 +4,8 @@ Synapse Studio: Potato-Grade Point-and-Click AI Experimentation & Classroom Work
 Built with native Linux GTK3 + Cairo (<25 MB RAM, 60 FPS, zero Electron bloat).
 
 Features:
-  - 10 Interactive Real-Time AI, Science & Math Labs (Moon Lander, Lidar Car, RL GridWorld, CartPole, MLP, Swarm, PRIME Attention, Atom Physics, Fractal Explorer, L-System Plants)
-  - 14+ Follow-Along School Tutorials, K-12 Curricula & Gamified Mission Badges (`curriculum.py`)
+  - 12 Interactive Real-Time AI, Science & Math Labs (Moon Lander, Lidar Car, RL GridWorld, CartPole, MLP, Swarm, PRIME Attention, Atom Physics, Fractal Explorer, L-System Plants, Cellular Automata, Wave Physics)
+  - 24 Follow-Along School Tutorials, K-12 Curricula & Gamified Mission Badges (`curriculum.py`)
   - Editable Hands-On Python Coding Sandbox with Safe Subprocess Runner & Kid-Friendly Hints (`sandbox_runner.py`)
   - Live Neural Topology Visualizer & Built-in `Cortex-Phi3` AI Tutor
 """
@@ -34,6 +34,8 @@ from workbench.labs.prime_attention_lab import PrimeAttentionLab
 from workbench.labs.atom_physics import AtomPhysicsLab
 from workbench.labs.fractal_explorer import FractalExplorerLab
 from workbench.labs.lsystem_plant import LSystemPlantLab
+from workbench.labs.cellular_automata import CellularAutomataLab, age_to_rgb
+from workbench.labs.wave_physics import WavePhysicsLab
 from workbench.code_generator import generate_lab_python_code
 from workbench.curriculum import (
     SCHOOL_CURRICULUM,
@@ -43,7 +45,7 @@ from workbench.curriculum import (
     verify_lesson_goal,
 )
 from workbench.sandbox_runner import run_student_code
-from workbench.kid_arcade_view import SynapseKidsView, LEVEL_DATA
+from workbench.kid_arcade_view import SynapseKidsView, LEVEL_DATA, CORE_STEM_EXTRA_LEVELS
 from workbench.pack_manager import LearningPackManager
 from workbench.classroom_hub import ClassroomHubManager
 from workbench.safe_media_sandbox import show_safe_media_dialog
@@ -268,8 +270,10 @@ class SynapseStudioWindow(Gtk.Window):
         ("swarm_ecosystem", "✦ 6. Predator-Prey Swarm (Co-Evolutionary Boids)"),
         ("prime_attention", "⚡ 7. PRIME Moment Sliding-Window Attention (O(1) Vault)"),
         ("atom_physics", "⚛ 8. Atom & Molecule Physics (Quantum & Chemical Dynamics)"),
-        ("fractal_explorer", "🌀 9. Fractal Explorer (Mandelbrot & Julia Sets)"),
-        ("lsystem_plant",    "🌿 10. L-System Plant Generator (Botanical Fractals)"),
+        ("fractal_explorer",  "🌀 9. Fractal Explorer (Mandelbrot & Julia Sets)"),
+        ("lsystem_plant",     "🌿 10. L-System Plant Generator (Botanical Fractals)"),
+        ("cellular_automata", "🧬 11. Cellular Automata (Game of Life & Wolfram 1D)"),
+        ("wave_physics",      "🌊 12. Wave & Acoustics Physics (Interference & Fourier)"),
     ]
 
     def __init__(self):
@@ -296,6 +300,8 @@ class SynapseStudioWindow(Gtk.Window):
             "atom_physics": AtomPhysicsLab(),
             "fractal_explorer": FractalExplorerLab(),
             "lsystem_plant": LSystemPlantLab(),
+            "cellular_automata": CellularAutomataLab(),
+            "wave_physics": WavePhysicsLab(),
         }
         self.active_lab_id = "moon_lander"
         self.active_lesson_id = SCHOOL_CURRICULUM[0]["id"]
@@ -309,6 +315,7 @@ class SynapseStudioWindow(Gtk.Window):
         self._kiosk_mode_active: bool = False
         self._kiosk_delete_handler_id: Optional[int] = None
         self._kiosk_key_handler_id: Optional[int] = None
+        self._fractal_hd_mode: bool = False
         self.earned_badges: Set[str] = set(self.pack_mgr.profile.get("earned_badges", []))
         if not self.earned_badges:
             self.earned_badges.add("m1_moon_gravity")
@@ -337,13 +344,19 @@ class SynapseStudioWindow(Gtk.Window):
         self._refresh_lesson_view()
         self._load_lesson_coding_challenge()
         self._refresh_classroom_hub_ui()
+        self.connect("key-press-event", self._on_studio_key_press)
 
         GLib.timeout_add(18, self._on_tick)
 
     def _sync_active_pack_to_levels(self) -> None:
         pack_levels = self.pack_mgr.get_kid_levels()
         if pack_levels:
-            LEVEL_DATA[:] = pack_levels
+            merged = list(pack_levels)
+            present_labs = {lv.get("lab_id") for lv in merged}
+            for extra in CORE_STEM_EXTRA_LEVELS:
+                if extra.get("lab_id") not in present_labs:
+                    merged.append(dict(extra))
+            LEVEL_DATA[:] = merged
 
     @property
     def active_lab(self) -> Any:
@@ -1774,8 +1787,10 @@ class SynapseStudioWindow(Gtk.Window):
             ("swarm_ecosystem", "Ocean Flock (Swarm)"),
             ("prime_attention", "PRIME Memory Vault"),
             ("atom_physics", "Atom & Molecule (Physics)"),
-            ("fractal_explorer", "Fractal Explorer (Math)"),
-            ("lsystem_plant",    "L-System Plants (Botany)"),
+            ("fractal_explorer",  "Fractal Explorer (Math)"),
+            ("lsystem_plant",     "L-System Plants (Botany)"),
+            ("cellular_automata", "Cellular Automata (Life)"),
+            ("wave_physics",      "Wave & Acoustics (Physics)"),
         ]
         lab_lines = []
         for lid, lname in lab_names:
@@ -2293,9 +2308,78 @@ class SynapseStudioWindow(Gtk.Window):
             self._set_cortex_message(
                 f"🌿 L-System: {t['preset_name']} ({t['palette']}) — {t['n_segments']} segments | {t['compute_ms']:.1f} ms"
             )
+        elif lid == "cellular_automata":
+            hud_h = 72.0
+            ch = max(10.0, float(h) - hud_h)
+            cw = max(10.0, float(w))
+            col, row = lab.toggle_cell_at(float(event.x), float(event.y), cw, ch)
+            st = lab.get_state()
+            self._set_cortex_message(
+                f"🧬 Spawned Glider at ({col}, {row}) | Live cells: {st['alive_count']}"
+            )
+        elif lid == "wave_physics":
+            # Click shifts phase by +45 deg (right-click cycles preset)
+            if getattr(event, "button", 1) == 3:
+                cur_p = int(round(lab.params.get("preset_idx", 0)))
+                lab.update_param("preset_idx", cur_p + 1)
+            else:
+                new_phi = (lab.params.get("phase_deg", 0.0) + 45.0) % 360.0
+                lab.update_param("phase_deg", new_phi)
+            self._populate_sliders()
+            st = lab.get_state()
+            from workbench.audio_feedback import play_wav_bytes
+            play_wav_bytes(lab.synthesize_audio_clip(0.35), enabled=True)
+            self._set_cortex_message(
+                f"🌊 {st['preset_name']} | Phase={st['phase_deg']}° | Peak Amp={st['peak_amplitude']} (🔊)"
+            )
 
         self.sim_canvas.queue_draw()
         return True
+
+    def _on_studio_key_press(self, widget, event) -> bool:
+        """Keyboard shortcuts for Fractal Explorer (Arrows/+-/H) and Wave Physics (A=Play Sound)."""
+        focus = self.get_focus()
+        if isinstance(focus, (Gtk.Entry, Gtk.TextView)):
+            return False
+        keyname = Gdk.keyval_name(event.keyval) or ""
+        if self.active_lab_id == "wave_physics":
+            if keyname in ("a", "A", "space"):
+                lab = self.labs["wave_physics"]
+                from workbench.audio_feedback import play_wav_bytes
+                play_wav_bytes(lab.synthesize_audio_clip(0.55), enabled=True)
+                st = lab.get_state()
+                self._set_cortex_message(
+                    f"🔊 Synthesizing {st['preset_name']} (f1={st['freq1']}, f2={st['freq2']}, Phase={st['phase_deg']}°)"
+                )
+                return True
+            return False
+        if self.active_lab_id != "fractal_explorer":
+            return False
+        lab = self.labs["fractal_explorer"]
+        handled = True
+        if keyname in ("plus", "equal", "KP_Add"):
+            lab.update_param("zoom_in", 1.0)
+        elif keyname in ("minus", "KP_Subtract"):
+            lab.update_param("zoom_out", 1.0)
+        elif keyname == "Left":
+            lab.update_param("pan_left", 1.0)
+        elif keyname == "Right":
+            lab.update_param("pan_right", 1.0)
+        elif keyname == "Up":
+            lab.update_param("pan_up", 1.0)
+        elif keyname == "Down":
+            lab.update_param("pan_down", 1.0)
+        elif keyname in ("h", "H"):
+            self._fractal_hd_mode = not self._fractal_hd_mode
+            mode_lbl = "HD 1x (Full Res)" if self._fractal_hd_mode else "Fast 4x (60 FPS)"
+            self._set_cortex_message(f"🌀 Fractal Renderer switched to {mode_lbl}")
+        else:
+            handled = False
+
+        if handled:
+            self._populate_sliders()
+            self.sim_canvas.queue_draw()
+        return handled
 
     def _draw_sim_canvas(self, widget: Gtk.DrawingArea, cr: cairo.Context) -> bool:
         alloc = widget.get_allocation()
@@ -2325,6 +2409,10 @@ class SynapseStudioWindow(Gtk.Window):
             self._render_fractal_explorer(cr, w, h)
         elif lid == "lsystem_plant":
             self._render_lsystem_plant(cr, w, h)
+        elif lid == "cellular_automata":
+            self._render_cellular_automata(cr, w, h)
+        elif lid == "wave_physics":
+            self._render_wave_physics(cr, w, h)
         return False
 
     def _render_moon_lander(self, cr: cairo.Context, w: float, h: float) -> None:
@@ -4175,7 +4263,7 @@ class SynapseStudioWindow(Gtk.Window):
             return
 
         lab.update_param("render_size", (fw, fh))
-        scale = 4
+        scale = 1 if getattr(self, "_fractal_hd_mode", False) else 4
         sw, sh, buf, _hit = lab.get_cached_low_res_grid(fw, fh, scale=scale)
         cell_w = fw / float(sw)
         cell_h = fh / float(sh)
@@ -4328,6 +4416,190 @@ class SynapseStudioWindow(Gtk.Window):
             f"Segments: {state['n_segments']:,}  |  L-String Length: {state['lstring_len']:,} chars  |  "
             f"Compute: {state['compute_ms']:.2f} ms  |  Best Peak: {int(state['best_ever']):,} segs"
         )
+
+    def _render_cellular_automata(self, cr: cairo.Context, w: float, h: float) -> None:
+        """
+        Cairo renderer for Lab 11 — Cellular Automata (Conway's Life & Wolfram 1D).
+        Draws live cells with age-gradient glow in < 3 ms on potato CPUs.
+        """
+        lab: CellularAutomataLab = self.labs["cellular_automata"]
+        hud_h = 72.0
+        canvas_h = max(40.0, h - hud_h)
+        canvas_w = max(40.0, w)
+
+        cr.set_source_rgb(0.04, 0.05, 0.08)
+        cr.rectangle(0, 0, canvas_w, canvas_h)
+        cr.fill()
+
+        cols, rows = lab.cols, lab.rows
+        cell_w = canvas_w / float(cols)
+        cell_h = canvas_h / float(rows)
+        pad_x = max(0.5, cell_w * 0.08)
+        pad_y = max(0.5, cell_h * 0.08)
+        draw_w = max(1.0, cell_w - 2.0 * pad_x)
+        draw_h = max(1.0, cell_h - 2.0 * pad_y)
+        state = lab.get_state()
+        pal_key = state["palette"]
+
+        # Subtle grid lines
+        cr.set_source_rgba(0.14, 0.18, 0.28, 0.45)
+        cr.set_line_width(0.5)
+        for c in range(0, cols + 1, 4):
+            gx = c * cell_w
+            cr.move_to(gx, 0)
+            cr.line_to(gx, canvas_h)
+        for r in range(0, rows + 1, 4):
+            gy = r * cell_h
+            cr.move_to(0, gy)
+            cr.line_to(canvas_w, gy)
+        cr.stroke()
+
+        grid = lab.grid
+        for r in range(rows):
+            row_off = r * cols
+            y0 = r * cell_h + pad_y
+            for c in range(cols):
+                age = grid[row_off + c]
+                if age > 0:
+                    rc, gc, bc = age_to_rgb(age, pal_key)
+                    cr.set_source_rgb(rc, gc, bc)
+                    cr.rectangle(c * cell_w + pad_x, y0, draw_w, draw_h)
+                    cr.fill()
+
+        # Bottom HUD bar
+        hud_y = canvas_h
+        cr.set_source_rgba(0.06, 0.08, 0.13, 0.94)
+        cr.rectangle(0, hud_y, w, hud_h)
+        cr.fill()
+        cr.set_source_rgb(0.22, 0.72, 0.85)
+        cr.set_line_width(1.5)
+        cr.move_to(0, hud_y)
+        cr.line_to(w, hud_y)
+        cr.stroke()
+
+        cr.set_source_rgb(0.45, 0.95, 1.0)
+        cr.set_font_size(12.0)
+        cr.move_to(10, hud_y + 16)
+        mode_tag = f"Wolfram Rule {state['rule_1d']}" if state["mode"] == "1d" else "Conway B3/S23"
+        cr.show_text(f"🧬 Lab 11: {state['preset_name']}  |  [{mode_tag}]  |  Gen: {state['generation']}")
+
+        cr.set_source_rgb(0.82, 0.88, 0.95)
+        cr.set_font_size(10.0)
+        cr.move_to(10, hud_y + 30)
+        cr.show_text(
+            f"Live Cells: {state['alive_count']} ({state['fill_pct']}%)  |  "
+            f"Grid: {state['cols']}x{state['rows']}  |  Palette: {state['palette']}  (Click Grid = Drop Glider)"
+        )
+
+        cr.set_source_rgb(0.95, 0.85, 0.45)
+        cr.set_font_size(9.5)
+        cr.move_to(10, hud_y + 45)
+        fact = state.get("math_fact", "")
+        max_chars = max(20, int(w / 6.8))
+        if len(fact) > max_chars:
+            fact = fact[:max_chars - 1] + "…"
+        cr.show_text(fact)
+
+        cr.set_source_rgb(0.60, 0.75, 0.90)
+        cr.set_font_size(9.0)
+        cr.move_to(10, hud_y + 59)
+        cr.show_text(
+            f"Step Time: {state['last_step_ms']:.2f} ms  |  Peak Alive: {int(state['best_ever'])} cells"
+        )
+
+    def _render_wave_physics(self, cr: cairo.Context, w: float, h: float) -> None:
+        """
+        Cairo renderer for Lab 12 — Wave & Acoustics Physics.
+        Renders Wave 1 (cyan), Wave 2 (magenta), Superposition y1+y2 (bright gold),
+        harmonic spectrum bars, and educational physics HUD.
+        """
+        lab: WavePhysicsLab = self.labs["wave_physics"]
+        hud_h = 72.0
+        canvas_h = max(60.0, h - hud_h)
+        canvas_w = max(60.0, w)
+
+        cr.set_source_rgb(0.04, 0.05, 0.09)
+        cr.rectangle(0, 0, canvas_w, canvas_h)
+        cr.fill()
+
+        # Coordinate axes & reference grid
+        top_mid_y = canvas_h * 0.28
+        bot_mid_y = canvas_h * 0.68
+        cr.set_source_rgba(0.20, 0.26, 0.38, 0.5)
+        cr.set_line_width(1.0)
+        for gy in (top_mid_y, bot_mid_y):
+            cr.move_to(0, gy)
+            cr.line_to(canvas_w, gy)
+        cr.stroke()
+
+        n_samples = min(200, max(80, int(canvas_w // 4)))
+        y1, y2, ysum = lab.compute_waveform(n_samples)
+        state = lab.get_state()
+
+        def _draw_wave(samples: List[float], mid_y: float, scale_px: float,
+                       rgb: Tuple[float, float, float], lw: float) -> None:
+            cr.set_source_rgb(*rgb)
+            cr.set_line_width(lw)
+            step_x = canvas_w / max(len(samples) - 1, 1)
+            cr.move_to(0.0, mid_y - samples[0] * scale_px)
+            for idx in range(1, len(samples)):
+                cr.line_to(idx * step_x, mid_y - samples[idx] * scale_px)
+            cr.stroke()
+
+        top_scale = min(44.0, canvas_h * 0.14)
+        bot_scale = min(56.0, canvas_h * 0.17)
+
+        # Top lane: source waves y1 (cyan) & y2 (violet-pink)
+        _draw_wave(y1, top_mid_y, top_scale, (0.20, 0.85, 0.98), 2.0)
+        if abs(state["amp2"]) > 1e-4:
+            _draw_wave(y2, top_mid_y, top_scale, (0.95, 0.42, 0.78), 1.8)
+
+        # Bottom lane: Superposed resultant wave y = y1 + y2 (gold)
+        _draw_wave(ysum, bot_mid_y, bot_scale, (1.0, 0.85, 0.25), 3.0)
+
+        # Labels on lanes
+        cr.set_font_size(10.0)
+        cr.set_source_rgb(0.45, 0.90, 1.0)
+        cr.move_to(12, 18)
+        cr.show_text(f"y1 (f={state['freq1']} Hz, Harm={state['harmonics']})  |  y2 (magenta, f={state['freq2']} Hz)")
+        cr.set_source_rgb(1.0, 0.88, 0.35)
+        cr.move_to(12, canvas_h * 0.47)
+        cr.show_text(f"Superposition y(x,t) = y1 + y2   |   Peak: {state['peak_amplitude']:.2f}   |   RMS: {state['rms_energy']:.2f}")
+
+        # Bottom HUD bar
+        hud_y = canvas_h
+        cr.set_source_rgba(0.06, 0.08, 0.13, 0.94)
+        cr.rectangle(0, hud_y, w, hud_h)
+        cr.fill()
+        cr.set_source_rgb(0.20, 0.72, 0.98)
+        cr.set_line_width(1.5)
+        cr.move_to(0, hud_y)
+        cr.line_to(w, hud_y)
+        cr.stroke()
+
+        cr.set_source_rgb(0.48, 0.92, 1.0)
+        cr.set_font_size(12.0)
+        cr.move_to(10, hud_y + 16)
+        cr.show_text(f"🌊 Lab 12: {state['preset_name']}  |  Phase Δφ: {state['phase_deg']}°  |  Beat |f1-f2|: {state['beat_hz']} Hz")
+
+        cr.set_source_rgb(0.82, 0.88, 0.95)
+        cr.set_font_size(10.0)
+        cr.move_to(10, hud_y + 30)
+        cr.show_text("Click=Phase +45°, Right-Click=Next Experiment, Key 'A'=Play Real Audio  |  Harmonics=Fourier")
+
+        cr.set_source_rgb(0.95, 0.85, 0.45)
+        cr.set_font_size(9.5)
+        cr.move_to(10, hud_y + 45)
+        fact = state.get("math_fact", "")
+        max_chars = max(20, int(w / 6.8))
+        if len(fact) > max_chars:
+            fact = fact[:max_chars - 1] + "…"
+        cr.show_text(fact)
+
+        cr.set_source_rgb(0.60, 0.75, 0.90)
+        cr.set_font_size(9.0)
+        cr.move_to(10, hud_y + 59)
+        cr.show_text(f"Step Time: {state['last_step_ms']:.3f} ms  |  Peak Energy Score: {state['best_ever']}")
 
 
 def main():

@@ -212,7 +212,46 @@ LEVEL_DATA: List[Dict[str, Any]] = [
         "btn3_en": ("Next", "Plant"),
         "btn3_fr": ("Autre", "Plante"),
     },
+    {
+        "level": 11,
+        "lab_id": "cellular_automata",
+        "title_en": "Level 11: Cellular Automata Universe",
+        "title_fr": "Niveau 11 : Automates Cellulaires",
+        "speech_en": "Watch artificial life emerge from 2 tiny rules! Drop gliders or explore Wolfram 1D fractals!",
+        "speech_fr": "Observe la vie artificielle naître de 2 règles simples ! Lance des planeurs ou explore Wolfram 1D !",
+        "obj1_en": "Spawn gliders on the grid",
+        "obj1_fr": "Lancer des planeurs",
+        "obj2_en": "Explore 1D Rule 90 / 110",
+        "obj2_fr": "Tester une règle Wolfram 1D",
+        "btn1_en": ("Step", "+25 Gens"),
+        "btn1_fr": ("Avancer", "+25 Gens"),
+        "btn2_en": ("Neon", "Palette"),
+        "btn2_fr": ("Couleurs", "Néon"),
+        "btn3_en": ("Next", "Rule"),
+        "btn3_fr": ("Autre", "Règle"),
+    },
+    {
+        "level": 12,
+        "lab_id": "wave_physics",
+        "title_en": "Level 12: Wave & Sound Lab",
+        "title_fr": "Niveau 12 : Ondes & Acoustique",
+        "speech_en": "Mix sound waves! Cancel noise with 180° phase, hear beats, or sculpt square Fourier harmonics!",
+        "speech_fr": "Mélange des ondes sonores ! Annule le bruit à 180°, observe les battements ou les harmoniques de Fourier !",
+        "obj1_en": "Shift wave phase to test interference",
+        "obj1_fr": "Changer le déphasage des ondes",
+        "obj2_en": "Add Fourier harmonics",
+        "obj2_fr": "Ajouter des harmoniques Fourier",
+        "btn1_en": ("Add", "Harmonics"),
+        "btn1_fr": ("Plus", "d'Harmoniques"),
+        "btn2_en": ("Phase", "+90°"),
+        "btn2_fr": ("Phase", "+90°"),
+        "btn3_en": ("Next", "Wave"),
+        "btn3_fr": ("Autre", "Onde"),
+    },
 ]
+
+# Preserved extra STEM levels (Labs 8-12) so pack syncing keeps all 12 labs reachable
+CORE_STEM_EXTRA_LEVELS: List[Dict[str, Any]] = [dict(lv) for lv in LEVEL_DATA[7:]]
 
 
 class SynapseKidsView(Gtk.DrawingArea):
@@ -1198,6 +1237,10 @@ class SynapseKidsView(Gtk.DrawingArea):
                     self.studio._render_fractal_explorer(cr, sw, sub_h)
                 elif lid == "lsystem_plant":
                     self.studio._render_lsystem_plant(cr, sw, sub_h)
+                elif lid == "cellular_automata":
+                    self.studio._render_cellular_automata(cr, sw, sub_h)
+                elif lid == "wave_physics":
+                    self.studio._render_wave_physics(cr, sw, sub_h)
                 cr.restore()
 
             # Top-Left "SIMULATION" title + One-Click Level Buttons + Click Hint
@@ -1208,10 +1251,10 @@ class SynapseKidsView(Gtk.DrawingArea):
             cr.show_text("SIMULATION")
 
             # Quick-Jump Level Pills so kids can pick any level in the active pack in 1 click
-            pill_start_x = sx + 132
-            pill_w, pill_h = 26.5, 20.0
+            pill_start_x = sx + 124
+            pill_w, pill_h = 22.0, 20.0
             for idx_l in range(len(LEVEL_DATA)):
-                px_l = pill_start_x + idx_l * (pill_w + 3.5)
+                px_l = pill_start_x + idx_l * (pill_w + 2.5)
                 py_l = sy + 7.0
                 hid_l = f"level_jump_{idx_l}"
                 self.hitboxes[hid_l] = (px_l, py_l, pill_w, pill_h)
@@ -1237,7 +1280,7 @@ class SynapseKidsView(Gtk.DrawingArea):
                 cr.show_text(lbl_l)
 
             # ✋ [Lever la main / Raise Hand] LAN Hub Ping Button
-            px_hand = pill_start_x + len(LEVEL_DATA) * (pill_w + 3.5) + 6.0
+            px_hand = pill_start_x + len(LEVEL_DATA) * (pill_w + 2.5) + 4.0
             pw_hand, ph_hand = 104.0, 20.0
             self.hitboxes["btn_raise_hand"] = (px_hand, sy + 7.0, pw_hand, ph_hand)
             self._rounded_rect(cr, px_hand, sy + 7.0, pw_hand, ph_hand, 6)
@@ -2975,6 +3018,28 @@ class SynapseKidsView(Gtk.DrawingArea):
                     if is_fr
                     else f"Turned branch angle to {new_a}° on {st['preset_name']} ({st['n_segments']} segments)!"
                 )
+            elif lid == "cellular_automata":
+                rx, ry, rw, rh = self.hitboxes.get("sim_box", (0.0, 0.0, 400.0, 300.0))
+                local_x = max(0.0, min(rw, x - rx))
+                local_y = max(0.0, min(rh, y - ry))
+                col, row = lab.toggle_cell_at(local_x, local_y, max(10.0, rw), max(10.0, rh - 72.0))
+                st = lab.get_state()
+                self.custom_speech = (
+                    f"Planeur lancé en ({col}, {row}) ! {st['alive_count']} cellules vivantes !"
+                    if is_fr
+                    else f"Spawned glider at ({col}, {row})! {st['alive_count']} living cells!"
+                )
+            elif lid == "wave_physics":
+                new_phi = (float(lab.params.get("phase_deg", 0.0)) + 45.0) % 360.0
+                lab.update_param("phase_deg", new_phi)
+                from workbench.audio_feedback import play_wav_bytes
+                play_wav_bytes(lab.synthesize_audio_clip(0.35), enabled=True)
+                st = lab.get_state()
+                self.custom_speech = (
+                    f"Déphasage réglé à {new_phi:.0f}° ! Amplitude max = {st['peak_amplitude']} (🔊) !"
+                    if is_fr
+                    else f"Phase shifted to {new_phi:.0f}°! Peak combined amplitude = {st['peak_amplitude']} (🔊)!"
+                )
             self.queue_draw()
             return True
 
@@ -3051,6 +3116,22 @@ class SynapseKidsView(Gtk.DrawingArea):
                     f"Profondeur de croissance réglée sur {new_it} générations ({st['n_segments']:,} branches) !"
                     if is_fr
                     else f"Plant grown to {new_it} generations ({st['n_segments']:,} fractal branches)!"
+                )
+            elif lid == "cellular_automata":
+                st = lab.fast_forward_generations(25)
+                self.custom_speech = (
+                    f"+25 générations ! Génération {st['generation']} ({st['alive_count']} cellules vivantes) !"
+                    if is_fr
+                    else f"Simulated +25 generations! Gen {st['generation']} ({st['alive_count']} live cells)!"
+                )
+            elif lid == "wave_physics":
+                cur_h = int(round(lab.params.get("harmonics", 1.0)))
+                new_h = 1 if cur_h >= 7 else cur_h + 2
+                lab.update_param("harmonics", float(new_h))
+                self.custom_speech = (
+                    f"Synthèse de Fourier avec {new_h} harmoniques ! L'onde se transforme en signal carré !"
+                    if is_fr
+                    else f"Fourier synthesis boosted to {new_h} harmonics! Watch the sine wave morph toward a square wave!"
                 )
             else:
                 lab.fast_forward_generations(15)
@@ -3178,12 +3259,30 @@ class SynapseKidsView(Gtk.DrawingArea):
                     if is_fr
                     else f"Switched plant season palette to '{st['palette']}'!"
                 )
+            elif lid == "cellular_automata":
+                next_pal = (lab.palette_idx + 1) % 5
+                lab.update_param("palette_idx", float(next_pal))
+                st = lab.get_state()
+                self.custom_speech = (
+                    f"Palette cellulaire changée en « {st['palette']} » !"
+                    if is_fr
+                    else f"Switched cellular age heatmap to '{st['palette']}'!"
+                )
+            elif lid == "wave_physics":
+                new_phi = (float(lab.params.get("phase_deg", 0.0)) + 90.0) % 360.0
+                lab.update_param("phase_deg", new_phi)
+                st = lab.get_state()
+                self.custom_speech = (
+                    f"Déphasage Δφ réglé à {new_phi:.0f}° ({'Annulation antibruit !' if abs(new_phi - 180.0) < 1 else 'Superposition'}) !"
+                    if is_fr
+                    else f"Wave Phase set to {new_phi:.0f}° ({'Noise cancelled flat!' if abs(new_phi - 180.0) < 1 else 'Wave interference'})!"
+                )
             self.studio._populate_sliders()
             self.queue_draw()
             return True
 
         if clicked_id == "btn_gravity":
-            self.light_grav = not self.light_grav if lid in ("nn_playground", "raycast_car", "prime_attention", "atom_physics", "fractal_explorer", "lsystem_plant") else True
+            self.light_grav = not self.light_grav if lid in ("nn_playground", "raycast_car", "prime_attention", "atom_physics", "fractal_explorer", "lsystem_plant", "cellular_automata", "wave_physics") else True
             self.stars_score = 3
             self.obj1_done = True
             self.obj2_done = True
@@ -3296,6 +3395,26 @@ class SynapseKidsView(Gtk.DrawingArea):
                     f"Nouvelle espèce L-système : {st['preset_name']} ({st['rules_str']}) !"
                     if is_fr
                     else f"Switched L-system species to {st['preset_name']} ({st['rules_str']})!"
+                )
+            elif lid == "cellular_automata":
+                cur_p = int(round(lab.params.get("preset_idx", 1.0)))
+                lab.update_param("preset_idx", float((cur_p + 1) % len(lab.PRESET_KEYS)))
+                st = lab.fast_forward_generations(8)
+                self.custom_speech = (
+                    f"Nouvel automate : {st['preset_name']} ({st['alive_count']} cellules) !"
+                    if is_fr
+                    else f"Switched automaton to {st['preset_name']} ({st['alive_count']} live cells)!"
+                )
+            elif lid == "wave_physics":
+                cur_p = int(round(lab.params.get("preset_idx", 2.0)))
+                lab.update_param("preset_idx", float((cur_p + 1) % len(lab.PRESET_KEYS)))
+                st = lab.fast_forward_generations(10)
+                from workbench.audio_feedback import play_wav_bytes
+                play_wav_bytes(lab.synthesize_audio_clip(0.35), enabled=True)
+                self.custom_speech = (
+                    f"Expérience d'onde : {st['preset_name']} (battement {st['beat_hz']} Hz) 🔊 !"
+                    if is_fr
+                    else f"Wave experiment: {st['preset_name']} (beat {st['beat_hz']} Hz) 🔊!"
                 )
             self.studio._populate_sliders()
             self.queue_draw()

@@ -15,7 +15,7 @@ import shutil
 import socket
 import threading
 import time
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 
 DEFAULT_HUB_STATE_PATH = "/tmp/synapse_classroom_hub.json"
@@ -791,8 +791,10 @@ class ClassroomHubManager:
         lab_id: str,
         questions: List[str],
         instructions: str = "",
+        answer_key: Optional[List[str]] = None,
+        include_answer_key: bool = False,
     ) -> str:
-        """Génère une fiche de cours/devoir imprimable (HTML épuré) pour les écoles."""
+        """Génère une fiche de cours/devoir imprimable (HTML épuré, avec corrigé optionnel page 2)."""
         questions_html = "".join(
             f"""
             <div class="question-block">
@@ -802,6 +804,20 @@ class ClassroomHubManager:
             """
             for i, q in enumerate(questions)
         )
+        answer_key_html = ""
+        if include_answer_key and answer_key:
+            items = "".join(
+                f"<li><b>Question {i+1} :</b> {ans}</li>"
+                for i, ans in enumerate(answer_key)
+            )
+            answer_key_html = f"""
+  <div class="answer-key-page">
+    <div class="header">
+      <h2>🔑 Corrigé Enseignant — {title}</h2>
+      <div class="meta"><span><b>Matière / Lab :</b> {lab_id}</span><span><b>Total :</b> {len(answer_key)} questions</span></div>
+    </div>
+    <ol class="key-list">{items}</ol>
+  </div>"""
         html = f"""<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -810,12 +826,14 @@ class ClassroomHubManager:
 <style>
   body {{ font-family: 'Segoe UI', Arial, sans-serif; margin: 30px; color: #111; line-height: 1.5; }}
   .header {{ border-bottom: 2px solid #2563eb; padding-bottom: 12px; margin-bottom: 20px; }}
-  .header h1 {{ margin: 0; color: #1e3a8a; font-size: 22px; }}
+  .header h1, .header h2 {{ margin: 0; color: #1e3a8a; font-size: 22px; }}
   .meta {{ display: flex; justify-content: space-between; font-size: 14px; color: #4b5563; margin-top: 8px; }}
   .instructions {{ background: #f3f4f6; border-left: 4px solid #2563eb; padding: 10px 14px; margin-bottom: 24px; font-size: 14px; }}
   .question-block {{ margin-bottom: 24px; page-break-inside: avoid; }}
   .answer-box {{ border: 1px dashed #9ca3af; border-radius: 4px; height: 110px; margin-top: 8px; background: #fafafa; }}
-  @media print {{ body {{ margin: 15mm; }} .answer-box {{ border-color: #666; }} }}
+  .answer-key-page {{ margin-top: 40px; page-break-before: always; border-top: 2px dashed #cbd5e1; padding-top: 20px; }}
+  .key-list li {{ margin-bottom: 10px; }}
+  @media print {{ body {{ margin: 15mm; }} .answer-box {{ border-color: #666; }} .answer-key-page {{ border-top: none; margin-top: 0; }} }}
 </style>
 </head>
 <body>
@@ -829,6 +847,7 @@ class ClassroomHubManager:
   </div>
   {f'<div class="instructions"><b>Consignes :</b> {instructions}</div>' if instructions else ''}
   {questions_html}
+  {answer_key_html}
   <footer style="margin-top: 30px; font-size: 11px; text-align: center; color: #9ca3af; border-top: 1px solid #e5e7eb; padding-top: 8px;">
     SynapseOS — Système d'Apprentissage IA & Numérique 100% Hors-Ligne & Potato-Grade
   </footer>
@@ -836,36 +855,50 @@ class ClassroomHubManager:
 </html>"""
         return html
 
-    def generate_subject_worksheet_questions(
+    _LAB_WORKSHEET_BANK: Dict[str, List[Tuple[str, str]]] = {
+        "atom_physics": [
+            ("Combien de protons et d'électrons possède un atome neutre de Carbone (Z=6) dans les couches K et L ?", "6 protons et 6 électrons : 2 sur la couche K et 4 électrons de valence sur la couche L."),
+            ("Expliquez la différence entre une liaison covalente (ex: H2O) et une liaison ionique (ex: NaCl).", "Covalente : partage d'électrons entre atomes ; Ionique : transfert d'électron créant des ions + et - qui s'attirent."),
+            ("Que se passe-t-il au niveau des collisions moléculaires lorsque l'on augmente la température (K) ?", "L'énergie cinétique et la vitesse moyenne des atomes augmentent, multipliant la fréquence et la force des chocs."),
+            ("Dessinez le modèle de Rutherford-Bohr pour l'atome d'Oxygène (Z=8).", "Noyau +8, couche K = 2 électrons, couche L = 6 électrons de valence."),
+        ],
+        "fractal_explorer": [
+            ("Pour un nombre complexe z = a + bi, quelle est la valeur de i^2 et comment calcule-t-on |z|^2 ?", "i^2 = -1 et |z|^2 = a^2 + b^2."),
+            ("Quelle est la différence entre l'ensemble de Mandelbrot (c variable, z_0=0) et un ensemble de Julia (c fixé, z_0 variable) ?", "Mandelbrot teste chaque point c en partant de z_0=0 ; Julia fixe c et teste chaque z_0 du plan."),
+            ("Pourquoi les points dont |z| reste borné (|z| <= 2) après N itérations sont-ils colorés en noir ?", "Car leur orbite ne diverge pas vers l'infini : ils appartiennent à l'intérieur de l'ensemble fractal."),
+            ("Comment l'augmentation de max_iter modifie-t-elle la précision visuelle dans la vallée des hippocampes ?", "Plus d'itérations affinent la frontière complexe et révèlent les filaments spiraux fins."),
+        ],
+        "lsystem_plant": [
+            ("Dans un L-système (Lindenmayer), quel est le rôle de l'axiome de départ et des règles appliquées en parallèle ?", "L'axiome est l'état initial (graine) ; les règles réécrivent simultanément chaque symbole à chaque génération."),
+            ("Que signifient les symboles '[' et ']' pour la tortue graphique lors du tracé d'un arbre fractal ?", "'[' empile (sauvegarde) la position et l'angle avant une branche ; ']' restaure cet état après la branche."),
+            ("Si la règle F -> F[+F]F[-F]F remplace chaque segment par 5 segments, combien de segments obtient-on après 4 générations ?", "5^4 = 625 segments."),
+            ("Pourquoi le flocon de Koch possède-t-il un périmètre infini tout en enfermant une aire finie ?", "Chaque itération multiplie la longueur par 4/3 (divergence vers l'infini), tandis que l'aire converge vers 8/5 du triangle initial."),
+        ],
+        "cellular_automata": [
+            ("Quelles sont les deux règles locales exactes (B3/S23) du Jeu de la Vie de John Conway ?", "Naissance (B3) si exactement 3 voisins vivants ; Survie (S23) si 2 ou 3 voisins vivants, sinon mort."),
+            ("Qu'est-ce qu'un 'Planeur' (Glider) et pourquoi sa découverte en 1970 a-t-elle révolutionné l'informatique ?", "Motif périodique à 5 cellules qui se déplace en diagonale, permettant de transporter des bits d'information."),
+            ("Comment la règle 1D Wolfram 90 (gauche XOR droite) produit-elle un triangle de Sierpinski à partir d'une seule cellule ?", "L'opération XOR modulo 2 reproduit ligne par ligne les coefficients impairs du triangle de Pascal."),
+            ("Que signifie le fait que le Jeu de la Vie et la Règle 110 soient 'Turing-complets' ?", "Ils peuvent simuler n'importe quelle porte logique ou ordinateur universel."),
+        ],
+        "wave_physics": [
+            ("Comment un casque antibruit annule-t-il un son extérieur par interférence destructive ?", "Il émet une onde de même fréquence et amplitude déphasée de 180° (opposition de phase), dont la somme vaut zéro."),
+            ("Si f1 = 440 Hz et f2 = 443 Hz, quelle est la fréquence des battements acoustiques perçus ?", "f_battement = |440 - 443| = 3 Hz (3 pulsations par seconde)."),
+            ("Qu'est-ce qu'un nœud sur une onde stationnaire (corde de guitare) ?", "Un point d'amplitude constamment nulle résultant de la superposition de deux ondes opposées."),
+            ("D'après le théorème de Fourier, quels harmoniques additionne-t-on pour fabriquer un signal carré ?", "Les harmoniques impairs (f, 3f, 5f, 7f...) pondérés par 1/k."),
+        ],
+    }
+
+    def generate_subject_worksheet_with_answers(
         self,
         subject: str = "science",
         count: int = 5,
         lang: str = "fr",
-    ) -> List[str]:
-        """Génère des questions d'évaluation prêtes à imprimer depuis la banque de 105 questions ou Lab 8."""
-        if subject == "atom_physics":
-            return [
-                "Combien de protons et d'électrons possède un atome neutre de Carbone (Z=6) dans les couches K et L ?",
-                "Expliquez la différence entre une liaison covalente (ex: H2O) et une liaison ionique (ex: NaCl).",
-                "Que se passe-t-il au niveau des collisions moléculaires lorsque l'on augmente la température (K) ?",
-                "Dessinez le modèle de Rutherford-Bohr pour l'atome d'Oxygène (Z=8).",
-            ][:count]
-
-        if subject == "fractal_explorer":
-            return [
-                "Pour un nombre complexe z = a + bi, quelle est la valeur de i^2 et comment calcule-t-on |z|^2 ?",
-                "Quelle est la différence entre l'ensemble de Mandelbrot (c variable, z_0=0) et un ensemble de Julia (c fixé, z_0 variable) ?",
-                "Pourquoi les points dont |z| reste borné (|z| <= 2) après N itérations sont-ils colorés en noir ?",
-                "Comment l'augmentation de max_iter modifie-t-elle la précision visuelle dans la vallée des hippocampes ?",
-            ][:count]
-
-        if subject == "lsystem_plant":
-            return [
-                "Dans un L-système (Lindenmayer), quel est le rôle de l'axiome de départ et des règles appliquées en parallèle ?",
-                "Que signifient les symboles '[' et ']' pour la tortue graphique lors du tracé d'un arbre fractal ?",
-                "Si la règle F -> F[+F]F[-F]F remplace chaque segment par 5 segments, combien de segments obtient-on après 4 générations ?",
-                "Pourquoi le flocon de Koch possède-t-il un périmètre infini tout en enfermant une aire finie ?",
-            ][:count]
+        grade_level: str = "",
+    ) -> Tuple[List[str], List[str]]:
+        """Génère (questions, corrigés) depuis les fiches de labs ou la banque de 150 questions."""
+        if subject in self._LAB_WORKSHEET_BANK:
+            items = self._LAB_WORKSHEET_BANK[subject][:max(1, count)]
+            return [q for q, _ in items], [a for _, a in items]
 
         try:
             from workbench.learning_games import (
@@ -883,18 +916,43 @@ class ClassroomHubManager:
                 "science": SCIENCE_QUESTIONS,
             }
             bank = banks.get(subject, SCIENCE_QUESTIONS)
+            if grade_level:
+                filtered = [q for q in bank if q.get("grade_level") == grade_level]
+                if filtered:
+                    bank = filtered
             q_key = "question_fr" if lang == "fr" else "question_en"
+            e_key = "explanation_fr" if lang == "fr" else "explanation_en"
             selected = bank[:max(1, min(count, len(bank)))]
-            out: List[str] = []
+            out_q: List[str] = []
+            out_a: List[str] = []
             for q in selected:
-                opts = " / ".join(q.get("options", []))
-                out.append(f"{q.get(q_key, '')} <i>(Choix : {opts})</i>")
-            return out
+                opts_list = q.get("options", [])
+                opts = " / ".join(opts_list)
+                out_q.append(f"{q.get(q_key, '')} <i>(Choix : {opts})</i>")
+                c_idx = int(q.get("correct_idx", 0))
+                ans_lbl = opts_list[c_idx] if 0 <= c_idx < len(opts_list) else ""
+                expl = q.get(e_key, "")
+                out_a.append(f"<b>{ans_lbl}</b> — {expl}" if expl else f"<b>{ans_lbl}</b>")
+            return out_q, out_a
         except Exception:
-            return [
-                "Expliquez le rôle de la gravité lunaire (-1.62 m/s²) par rapport à la poussée du réacteur.",
-                "Quel curseur de mutation génétique permet d'éviter que le véhicule ne tourne en rond ?",
+            fallback = [
+                ("Expliquez le rôle de la gravité lunaire (-1.62 m/s²) par rapport à la poussée du réacteur.", "La gravité tire la fusée vers le bas tandis que la poussée compense la vitesse verticale pour un atterrissage doux."),
+                ("Quel curseur de mutation génétique permet d'éviter que le véhicule ne tourne en rond ?", "Augmenter le taux de mutation des poids ou d'ajout de synapses relance l'exploration."),
             ][:count]
+            return [q for q, _ in fallback], [a for _, a in fallback]
+
+    def generate_subject_worksheet_questions(
+        self,
+        subject: str = "science",
+        count: int = 5,
+        lang: str = "fr",
+        grade_level: str = "",
+    ) -> List[str]:
+        """Génère des questions d'évaluation prêtes à imprimer depuis la banque de 150 questions ou les labs."""
+        questions, _answers = self.generate_subject_worksheet_with_answers(
+            subject=subject, count=count, lang=lang, grade_level=grade_level
+        )
+        return questions
 
     # ------------------------------------------------------------------
     # Co-Op Mesh Pods (LAN Multiplayer Collaboration between Students)

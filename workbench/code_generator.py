@@ -207,6 +207,60 @@ if __name__ == "__main__":
     print(f"Bond Energy: {{stats['bond_energy_ev']}} eV | Best Stability: {{stats['best_ever']}}%")
 '''
 
+    if lab_id == "wave_physics":
+        return f'''#!/usr/bin/env python3
+"""
+SynapseOS Auto-Generated Experiment: Wave & Acoustics Physics (Lab 12)
+Superposition, Interference, Acoustic Beats & Fourier Harmonics.
+PresetIdx: {int(params.get("preset_idx", 2))} | f1={params.get("freq1", 4.0)} | f2={params.get("freq2", 4.6)} | Phase={params.get("phase_deg", 0.0)}
+"""
+from workbench.labs.wave_physics import WavePhysicsLab
+
+CONFIG = {{
+    "preset_idx": {int(params.get("preset_idx", 2))},
+    "freq1":      {params.get("freq1", 4.0)},
+    "freq2":      {params.get("freq2", 4.6)},
+    "phase_deg":  {params.get("phase_deg", 0.0)},
+    "amp2":       {params.get("amp2", 1.0)},
+    "harmonics":  {int(params.get("harmonics", 1))},
+}}
+
+if __name__ == "__main__":
+    lab = WavePhysicsLab()
+    for k, v in CONFIG.items():
+        lab.update_param(k, v)
+    stats = lab.fast_forward_generations(30)
+    print(f"Wave Physics complete! Preset: {{stats['preset_name']}} | Beat: {{stats['beat_hz']}} Hz")
+    print(f"Peak Amplitude: {{stats['peak_amplitude']}} | RMS: {{stats['rms_energy']}} | Score: {{stats['best_ever']}}")
+'''
+
+    if lab_id == "cellular_automata":
+        return f'''#!/usr/bin/env python3
+"""
+SynapseOS Auto-Generated Experiment: Cellular Automata (Lab 11)
+Conway's Game of Life (B3/S23) & Wolfram 1D Elementary Rules.
+PresetIdx: {int(params.get("preset_idx", 1))} | Cols: {int(params.get("grid_cols", 48))} | Rule1D: {int(params.get("rule_1d", 90))}
+"""
+from workbench.labs.cellular_automata import CellularAutomataLab
+
+CONFIG = {{
+    "preset_idx":  {int(params.get("preset_idx", 1))},
+    "grid_cols":   {int(params.get("grid_cols", 48))},
+    "rule_1d":     {int(params.get("rule_1d", 90))},
+    "density":     {params.get("density", 0.30)},
+    "wrap_edges":  {int(params.get("wrap_edges", 1))},
+    "palette_idx": {int(params.get("palette_idx", 0))},
+}}
+
+if __name__ == "__main__":
+    lab = CellularAutomataLab()
+    for k, v in CONFIG.items():
+        lab.update_param(k, v)
+    stats = lab.fast_forward_generations(30)
+    print(f"Cellular Automata complete! Preset: {{stats['preset_name']}} | Gen: {{stats['generation']}}")
+    print(f"Live Cells: {{stats['alive_count']}} ({{stats['fill_pct']}}%) | Best Peak: {{stats['best_ever']}}")
+'''
+
     if lab_id == "lsystem_plant":
         return f'''#!/usr/bin/env python3
 """

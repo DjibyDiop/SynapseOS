@@ -185,6 +185,68 @@ class TestSynapseWorkbenchLabs(unittest.TestCase):
         code = generate_lab_python_code("lsystem_plant", lab.params, stats)
         self.assertIn("LSystemPlantLab", code)
 
+    def test_lab11_cellular_automata(self):
+        from workbench.labs.cellular_automata import (
+            CellularAutomataLab,
+            PRESET_KEYS,
+            PALETTE_NAMES,
+            step_life_2d,
+            step_wolfram_1d_row,
+        )
+        lab = CellularAutomataLab()
+        self.assertEqual(len(PRESET_KEYS), 8)
+        self.assertEqual(len(PALETTE_NAMES), 5)
+
+        # Conway Blinker oscillator test (period-2 horizontal <-> vertical)
+        grid = [0] * 25
+        grid[2 * 5 + 1] = grid[2 * 5 + 2] = grid[2 * 5 + 3] = 1
+        g1, n1 = step_life_2d(grid, 5, 5, wrap=False)
+        self.assertEqual(n1, 3)
+        self.assertTrue(g1[1 * 5 + 2] > 0 and g1[2 * 5 + 2] > 0 and g1[3 * 5 + 2] > 0)
+        g2, n2 = step_life_2d(g1, 5, 5, wrap=False)
+        self.assertEqual(n2, 3)
+        self.assertTrue(g2[2 * 5 + 1] > 0 and g2[2 * 5 + 2] > 0 and g2[2 * 5 + 3] > 0)
+
+        # Wolfram 1D Rule 90 (XOR) test: [0,0,1,0,0] -> [0,1,0,1,0]
+        r1 = step_wolfram_1d_row([0, 0, 1, 0, 0], rule=90)
+        self.assertEqual(r1, [0, 1, 0, 1, 0])
+
+        # Preset, interactive glider click & fast_forward
+        lab.update_param("preset", "gosper_gun")
+        before = lab.alive_count
+        lab.toggle_cell_at(50.0, 50.0, 400.0, 300.0)
+        self.assertGreaterEqual(lab.alive_count, before)
+        stats = lab.fast_forward_generations(35)
+        self.assertEqual(stats["generation"], 35)
+        self.assertGreater(stats["best_ever"], 0.0)
+        self.assertIn("params", stats)
+        code = generate_lab_python_code("cellular_automata", lab.params, stats)
+        self.assertIn("CellularAutomataLab", code)
+
+    def test_lab12_wave_physics(self):
+        from workbench.labs.wave_physics import WavePhysicsLab, PRESET_KEYS
+
+        lab = WavePhysicsLab()
+        self.assertEqual(len(PRESET_KEYS), 6)
+
+        # Constructive interference at 0 deg doubles unit waves -> peak near 2.0
+        lab.update_param("preset", "constructive")
+        lab.fast_forward_generations(5)
+        self.assertGreater(lab.peak_amplitude, 1.8)
+
+        # Destructive interference at 180 deg cancels identical waves to ~0.0
+        lab.update_param("preset", "destructive")
+        lab.step_physics()
+        self.assertLess(lab.peak_amplitude, 1e-6)
+
+        # Beat frequency & Fourier harmonic check
+        lab.update_param("preset", "beats")
+        st = lab.fast_forward_generations(10)
+        self.assertAlmostEqual(st["beat_hz"], 0.6, places=2)
+        self.assertIn("params", st)
+        code = generate_lab_python_code("wave_physics", lab.params, st)
+        self.assertIn("WavePhysicsLab", code)
+
     def test_prime_c_engine_and_compressor(self):
         from cortex.prime_window import CortexSlidingWindowCompressor, benchmark_c_prime_engine, is_c_prime_available
         bench = benchmark_c_prime_engine(num_heads=8, head_dim=64, steps=200)
@@ -281,6 +343,53 @@ class TestSynapseWorkbenchLabs(unittest.TestCase):
             self.assertGreaterEqual(mgr.profile["lab_time_seconds"]["moon_lander"], 12)
             mgr.record_sandbox_run(passed=False, error_snippet="SyntaxError: invalid syntax")
             self.assertIn("Python Syntax / Indentation", mgr.profile["sandbox_stats"]["struggled_concepts"])
+
+    def test_pack4_stem_and_wave_pcm_synthesis(self):
+        import io
+        import struct
+        import tempfile
+        import wave
+        from workbench.pack_manager import LearningPackManager, LEARNING_PACKS, PACK_ORDER
+        from workbench.labs.wave_physics import WavePhysicsLab
+        from workbench.audio_feedback import play_wav_bytes
+
+        os.environ["SYNAPSE_HEADLESS_TEST"] = "1"
+        self.assertIn("pack_4_science_stem", PACK_ORDER)
+        p4_labs = {lv["lab_id"] for lv in LEARNING_PACKS["pack_4_science_stem"]["kid_levels"]}
+        self.assertEqual(
+            p4_labs,
+            {"atom_physics", "fractal_explorer", "lsystem_plant", "cellular_automata", "wave_physics"},
+        )
+
+        # Verify upgrading through Pack 1 -> 2 -> 3 -> 4 preserves trophies
+        with tempfile.TemporaryDirectory() as tmpdir:
+            mgr = LearningPackManager(base_dir=tmpdir)
+            mgr.award_badge("m1_moon_gravity", points=100, stars=3)
+            for _ in range(3):
+                res = mgr.upgrade_to_next_pack()
+            self.assertEqual(res["new_pack_id"], "pack_4_science_stem")
+            self.assertIn("m1_moon_gravity", mgr.profile["earned_badges"])
+
+        # Verify real WAV/PCM audio synthesis: constructive is loud, destructive (180 deg) is silent
+        lab = WavePhysicsLab()
+        lab.update_param("preset", "constructive")
+        wav_on = lab.synthesize_audio_clip(duration_sec=0.1, sample_rate=8000)
+        self.assertTrue(wav_on.startswith(b"RIFF"))
+        self.assertEqual(wav_on[8:12], b"WAVE")
+        with wave.open(io.BytesIO(wav_on), "rb") as wf:
+            frames_on = wf.readframes(wf.getnframes())
+            pcm_on = struct.unpack("<" + "h" * (len(frames_on) // 2), frames_on)
+            self.assertGreater(max(abs(s) for s in pcm_on), 10000)
+
+        lab.update_param("preset", "destructive")
+        wav_off = lab.synthesize_audio_clip(duration_sec=0.1, sample_rate=8000)
+        with wave.open(io.BytesIO(wav_off), "rb") as wf:
+            frames_off = wf.readframes(wf.getnframes())
+            pcm_off = struct.unpack("<" + "h" * (len(frames_off) // 2), frames_off)
+            self.assertEqual(max(abs(s) for s in pcm_off), 0)
+
+        # Headless safety: play_wav_bytes must safely no-op and return False
+        self.assertFalse(play_wav_bytes(wav_on, enabled=True))
 
 
 if __name__ == "__main__":

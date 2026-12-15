@@ -891,12 +891,176 @@ SCHOOL_CURRICULUM: List[Dict[str, Any]] = [
             "st = lab.get_state()\n"
             "print(f\"Preset: {st['preset_name']} | Segments: {st['n_segments']} | Compute: {st['compute_ms']} ms\")\n"
         )
+    },
+    # ==========================================================================
+    # TRACK 11: CELLULAR AUTOMATA (ARTIFICIAL LIFE & COMPLEXITY SCIENCE)
+    # ==========================================================================
+    {
+        "id": "lesson_11_1",
+        "track": "Track 11: Cellular Automata (Life & Complexity)",
+        "title": "11.1 Conway's Game of Life: Birth, Survival & Gliders",
+        "grade_level": "Ages 9+ / Middle School",
+        "lab_id": "cellular_automata",
+        "badge": "🧬 Life Architect",
+        "story": (
+            "In 1970 mathematician John Conway created a zero-player universe on a checkerboard. "
+            "Every cell checks only its 8 neighbors: Birth on 3 neighbors, Survival on 2 or 3. "
+            "From just those 2 rules, travelling 'Gliders' and infinite 'Gosper Glider Guns' emerge!"
+        ),
+        "steps": [
+            "1. Click '🎯 Load Lesson Preset' to spawn the Gosper Glider Gun.",
+            "2. Click anywhere inside the grid canvas to drop extra travelling gliders!",
+            "3. Run '⚡ Turbo +25 Gens' and reach a Peak Live Cells count >= 50!"
+        ],
+        "preset_params": {
+            "preset_idx": 1.0,
+            "grid_cols": 48.0,
+            "rule_1d": 90.0,
+            "density": 0.30,
+            "wrap_edges": 1.0,
+            "palette_idx": 0.0,
+        },
+        "goal_metric": "best_ever",
+        "goal_op": ">=",
+        "goal_target": 50.0,
+        "goal_desc": "Reach >= 50 live cells in Conway's Game of Life",
+        "coding_challenge": (
+            "# 🎯 HANDS-ON CODING CHALLENGE 11.1:\n"
+            "# Simulate 30 generations of Gosper's Glider Gun and watch new gliders launch!\n\n"
+            "from workbench.labs.cellular_automata import CellularAutomataLab\n\n"
+            "lab = CellularAutomataLab()\n"
+            "lab.update_param('preset', 'gosper_gun')\n"
+            "stats = lab.fast_forward_generations(30)\n"
+            "print(f\"Gen {stats['generation']} | Alive: {stats['alive_count']} | Peak: {stats['best_ever']}\")\n"
+        )
+    },
+    {
+        "id": "lesson_11_2",
+        "track": "Track 11: Cellular Automata (Life & Complexity)",
+        "title": "11.2 Wolfram 1D Rules: Rule 90 Fractals & Rule 110",
+        "grade_level": "Ages 12+ / High School",
+        "lab_id": "cellular_automata",
+        "badge": "🔢 Complexity Explorer",
+        "story": (
+            "Even a single 1D line of binary cells (0 or 1) looking at left/center/right neighbors "
+            "has 256 possible rules! Rule 90 (XOR) draws a Sierpinski Triangle, Rule 30 generates chaos, "
+            "and Rule 110 is mathematically Turing-complete!"
+        ),
+        "steps": [
+            "1. Click '🎯 Load Lesson Preset' to activate 1D Wolfram Rule 90.",
+            "2. Click '⚡ Turbo +25 Gens' to paint the space-time Sierpinski triangle downward!",
+            "3. Try changing 'Wolfram 1D Rule' to 30 or 110, and reach >= 60 live cells!"
+        ],
+        "preset_params": {
+            "preset_idx": 6.0,
+            "grid_cols": 48.0,
+            "rule_1d": 90.0,
+            "density": 0.30,
+            "wrap_edges": 1.0,
+            "palette_idx": 2.0,
+        },
+        "goal_metric": "best_ever",
+        "goal_op": ">=",
+        "goal_target": 60.0,
+        "goal_desc": "Generate >= 60 live space-time cells in 1D Wolfram Rule 90",
+        "coding_challenge": (
+            "# 🎯 HANDS-ON CODING CHALLENGE 11.2:\n"
+            "# Compare 1D Wolfram Rule 30 (chaos) vs Rule 90 (XOR fractal)!\n\n"
+            "from workbench.labs.cellular_automata import step_wolfram_1d_row\n\n"
+            "row = [0]*7 + [1] + [0]*7\n"
+            "for step in range(5):\n"
+            "    print(''.join('#' if c else '.' for c in row))\n"
+            "    row = step_wolfram_1d_row(row, rule=90)\n"
+        )
+    },
+    # ==========================================================================
+    # TRACK 12: WAVE & ACOUSTICS PHYSICS (INTERFERENCE, BEATS & FOURIER)
+    # ==========================================================================
+    {
+        "id": "lesson_12_1",
+        "track": "Track 12: Wave & Acoustics Physics",
+        "title": "12.1 Constructive vs Destructive Interference (Noise Cancelling)",
+        "grade_level": "Ages 10+ / Middle School",
+        "lab_id": "wave_physics",
+        "badge": "🌊 Wave Master",
+        "story": (
+            "How do noise-cancelling headphones turn loud airplane roar into silence? "
+            "When two identical sound waves meet shifted by 180 degrees (antiphase), every crest hits a trough "
+            "and they cancel to ZERO! At 0 degrees, crests align and double in power!"
+        ),
+        "steps": [
+            "1. Click '🎯 Load Lesson Preset' to align two equal waves in Constructive Phase (0 deg).",
+            "2. Drag 'Phase Shift Delta Phi' to 180° and watch the golden superposition wave go flat!",
+            "3. Return Phase to 0° and click '✅ Check Mission Goal' with Peak Energy Score >= 80!"
+        ],
+        "preset_params": {
+            "preset_idx": 0.0,
+            "freq1": 3.0,
+            "freq2": 3.0,
+            "phase_deg": 0.0,
+            "amp2": 1.0,
+            "harmonics": 1.0,
+        },
+        "goal_metric": "best_ever",
+        "goal_op": ">=",
+        "goal_target": 80.0,
+        "goal_desc": "Reach >= 80.0 Peak Energy Score via constructive wave interference",
+        "coding_challenge": (
+            "# 🎯 HANDS-ON CODING CHALLENGE 12.1:\n"
+            "# Compare Constructive (0 deg) vs Destructive (180 deg) peak amplitude!\n\n"
+            "from workbench.labs.wave_physics import WavePhysicsLab\n\n"
+            "lab = WavePhysicsLab()\n"
+            "lab.update_param('preset', 'constructive')\n"
+            "st_in = lab.fast_forward_generations(5)\n"
+            "lab.update_param('phase_deg', 180.0)\n"
+            "st_out = lab.fast_forward_generations(5)\n"
+            "print(f\"0 deg Peak: {st_in['peak_amplitude']} | 180 deg Peak: {st_out['peak_amplitude']} (Noise cancelled!)\")\n"
+        )
+    },
+    {
+        "id": "lesson_12_2",
+        "track": "Track 12: Wave & Acoustics Physics",
+        "title": "12.2 Acoustic Beats & Fourier Square-Wave Harmonics",
+        "grade_level": "Ages 12+ / High School",
+        "lab_id": "wave_physics",
+        "badge": "🎵 Fourier Virtuoso",
+        "story": (
+            "Joseph Fourier proved that ANY periodic sound—flute, violin, or computer square wave—is built "
+            "by adding pure sine waves at integer harmonics! Meanwhile, two slightly detuned tones create "
+            "throbbing acoustic beats at rate f_beat = |f1 - f2|."
+        ),
+        "steps": [
+            "1. Click '🎯 Load Lesson Preset' to synthesize a Square Wave using 5 odd Fourier harmonics.",
+            "2. Slide 'Fourier Harmonics Count' from 1 up to 9 and watch the corners sharpen!",
+            "3. Reach >= 45.0 Peak Energy Score and check your mission goal!"
+        ],
+        "preset_params": {
+            "preset_idx": 4.0,
+            "freq1": 2.0,
+            "freq2": 2.0,
+            "phase_deg": 0.0,
+            "amp2": 0.0,
+            "harmonics": 5.0,
+        },
+        "goal_metric": "best_ever",
+        "goal_op": ">=",
+        "goal_target": 45.0,
+        "goal_desc": "Reach >= 45.0 Peak Energy Score in Fourier Synthesis",
+        "coding_challenge": (
+            "# 🎯 HANDS-ON CODING CHALLENGE 12.2:\n"
+            "# Test Acoustic Beat frequency f_beat = |f1 - f2| and Fourier harmonics!\n\n"
+            "from workbench.labs.wave_physics import WavePhysicsLab\n\n"
+            "lab = WavePhysicsLab()\n"
+            "lab.update_param('preset', 'beats')\n"
+            "st = lab.fast_forward_generations(10)\n"
+            "print(f\"Beat Frequency: {st['beat_hz']} Hz | RMS Energy: {st['rms_energy']}\")\n"
+        )
     }
 ]
 
 
 # ==============================================================================
-# 50 INTERACTIVE LAB EXAMPLES / PRESETS (5 FOR EACH OF THE 10 LABS)
+# 60 INTERACTIVE LAB EXAMPLES / PRESETS (5 FOR EACH OF THE 12 LABS)
 # ==============================================================================
 LAB_EXAMPLES: Dict[str, List[Dict[str, Any]]] = {
     "moon_lander": [
@@ -1217,6 +1381,70 @@ LAB_EXAMPLES: Dict[str, List[Dict[str, Any]]] = {
             "title": "Ex 5: Heighway Dragon Curve (Iter=8, 90°)",
             "desc": "Paper-folding fractal curve in fiery gradient colours.",
             "params": {"preset_idx": 5.0, "iterations": 8.0, "angle": 90.0, "length": 6.0, "length_decay": 1.0, "palette_idx": 5.0},
+        },
+    ],
+    "cellular_automata": [
+        {
+            "id": "ca_ex1",
+            "title": "Ex 1: Gosper Glider Gun (Infinite Growth)",
+            "desc": "Iconic 1970 oscillator firing a diagonal glider every 30 ticks.",
+            "params": {"preset_idx": 1.0, "grid_cols": 48.0, "rule_1d": 90.0, "density": 0.30, "wrap_edges": 1.0, "palette_idx": 0.0},
+        },
+        {
+            "id": "ca_ex2",
+            "title": "Ex 2: Acorn Methuselah Explosion (7 Cells -> 600+)",
+            "desc": "Seven starting cells trigger thousands of generations of life.",
+            "params": {"preset_idx": 3.0, "grid_cols": 56.0, "rule_1d": 90.0, "density": 0.30, "wrap_edges": 1.0, "palette_idx": 1.0},
+        },
+        {
+            "id": "ca_ex3",
+            "title": "Ex 3: 1D Rule 90 Sierpinski Triangle (XOR)",
+            "desc": "Binary Pascal's triangle emergent fractal in Lava palette.",
+            "params": {"preset_idx": 6.0, "grid_cols": 48.0, "rule_1d": 90.0, "density": 0.30, "wrap_edges": 1.0, "palette_idx": 2.0},
+        },
+        {
+            "id": "ca_ex4",
+            "title": "Ex 4: 1D Rule 30 Deterministic Chaos",
+            "desc": "Single-cell origin generating cryptographic-grade randomness.",
+            "params": {"preset_idx": 5.0, "grid_cols": 48.0, "rule_1d": 30.0, "density": 0.30, "wrap_edges": 1.0, "palette_idx": 3.0},
+        },
+        {
+            "id": "ca_ex5",
+            "title": "Ex 5: 1D Rule 110 Universal Computation",
+            "desc": "Edge-of-chaos 1D gliders proven Turing-complete.",
+            "params": {"preset_idx": 7.0, "grid_cols": 48.0, "rule_1d": 110.0, "density": 0.30, "wrap_edges": 1.0, "palette_idx": 4.0},
+        },
+    ],
+    "wave_physics": [
+        {
+            "id": "wv_ex1",
+            "title": "Ex 1: Constructive Amplification (0° In Phase)",
+            "desc": "Two coherent waves double crest-to-crest peak amplitude.",
+            "params": {"preset_idx": 0.0, "freq1": 3.0, "freq2": 3.0, "phase_deg": 0.0, "amp2": 1.0, "harmonics": 1.0},
+        },
+        {
+            "id": "wv_ex2",
+            "title": "Ex 2: Active Noise Cancellation (180° Antiphase)",
+            "desc": "Identical amplitudes shifted by pi radians sum to flat zero.",
+            "params": {"preset_idx": 1.0, "freq1": 3.0, "freq2": 3.0, "phase_deg": 180.0, "amp2": 1.0, "harmonics": 1.0},
+        },
+        {
+            "id": "wv_ex3",
+            "title": "Ex 3: Acoustic Beats (f1=4.0 vs f2=4.6)",
+            "desc": "Amplitude envelope wobbles visibly at beat rate |f1 - f2| = 0.6 Hz.",
+            "params": {"preset_idx": 2.0, "freq1": 4.0, "freq2": 4.6, "phase_deg": 0.0, "amp2": 1.0, "harmonics": 1.0},
+        },
+        {
+            "id": "wv_ex4",
+            "title": "Ex 4: Guitar Standing Wave (Counter-Propagating)",
+            "desc": "Opposite velocities lock stationary nodes along the string.",
+            "params": {"preset_idx": 3.0, "freq1": 4.0, "freq2": -4.0, "phase_deg": 0.0, "amp2": 1.0, "harmonics": 1.0},
+        },
+        {
+            "id": "wv_ex5",
+            "title": "Ex 5: Fourier Digital Square Wave (7 Odd Harmonics)",
+            "desc": "Sums sin(fx) + sin(3fx)/3 + sin(5fx)/5... to approximate sharp edges.",
+            "params": {"preset_idx": 4.0, "freq1": 2.0, "freq2": 2.0, "phase_deg": 0.0, "amp2": 0.0, "harmonics": 7.0},
         },
     ],
 }

@@ -437,13 +437,37 @@ class TestFastSubMillisecondAndClassroomHub(unittest.TestCase):
         from cortex.engine import CortexEngine
 
         hub = ClassroomHubManager(enable_udp=False)
-        for subj in ("math", "science", "atom_physics", "fractal_explorer", "lsystem_plant"):
-            qs = hub.generate_subject_worksheet_questions(subject=subj, count=4, lang="fr")
+        for subj in ("math", "science", "atom_physics", "fractal_explorer", "lsystem_plant", "cellular_automata", "wave_physics"):
+            qs, ans = hub.generate_subject_worksheet_with_answers(subject=subj, count=4, lang="fr")
             self.assertEqual(len(qs), 4)
-            html = hub.export_printable_worksheet(title=f"Eval {subj}", lab_id=subj, questions=qs)
+            self.assertEqual(len(ans), 4)
+            html = hub.export_printable_worksheet(
+                title=f"Eval {subj}",
+                lab_id=subj,
+                questions=qs,
+                answer_key=ans,
+                include_answer_key=True,
+            )
             self.assertIn("SynapseOS", html)
+            self.assertIn("Corrigé Enseignant", html)
 
-        # Verify Level 8, Level 9 & Level 10 in Kid Arcade (works even headless without gi)
+        # Verify all 150 questions (30 per subject) & grade-level filtering
+        from workbench.learning_games import (
+            MATH_QUESTIONS,
+            LANGUAGE_QUESTIONS,
+            GEOGRAPHY_QUESTIONS,
+            HISTORY_QUESTIONS,
+            SCIENCE_QUESTIONS,
+        )
+        for bank in (MATH_QUESTIONS, LANGUAGE_QUESTIONS, GEOGRAPHY_QUESTIONS, HISTORY_QUESTIONS, SCIENCE_QUESTIONS):
+            self.assertEqual(len(bank), 30)
+        qs_hs, ans_hs = hub.generate_subject_worksheet_with_answers(
+            subject="science", count=5, lang="fr", grade_level="High School"
+        )
+        self.assertEqual(len(qs_hs), 5)
+        self.assertEqual(len(ans_hs), 5)
+
+        # Verify Level 8, 9, 10, 11 & 12 in Kid Arcade (works even headless without gi)
         kav_path = os.path.join(os.path.dirname(__file__), "..", "workbench", "kid_arcade_view.py")
         with open(kav_path, "r", encoding="utf-8") as f:
             kav_src = f.read()
@@ -453,8 +477,18 @@ class TestFastSubMillisecondAndClassroomHub(unittest.TestCase):
         self.assertIn("Level 9: Infinite Fractal Explorer", kav_src)
         self.assertIn('"lab_id": "lsystem_plant"', kav_src)
         self.assertIn("Level 10: L-System Plant Studio", kav_src)
+        self.assertIn('"lab_id": "cellular_automata"', kav_src)
+        self.assertIn("Level 11: Cellular Automata Universe", kav_src)
+        self.assertIn('"lab_id": "wave_physics"', kav_src)
+        self.assertIn("Level 12: Wave & Sound Lab", kav_src)
+        self.assertIn("CORE_STEM_EXTRA_LEVELS", kav_src)
 
-        # Verify FTS5 KB entries for Lab 8, Lab 9, Lab 10 and Learning Games
+        studio_path = os.path.join(os.path.dirname(__file__), "..", "workbench", "studio_gui.py")
+        with open(studio_path, "r", encoding="utf-8") as f:
+            studio_src = f.read()
+        self.assertIn("CORE_STEM_EXTRA_LEVELS", studio_src)
+
+        # Verify FTS5 KB entries for Lab 8..12 and Learning Games
         ce = CortexEngine()
         r_atom = ce.kb.search_ai("atom physics", limit=1)
         self.assertTrue(len(r_atom) >= 1)
@@ -465,6 +499,12 @@ class TestFastSubMillisecondAndClassroomHub(unittest.TestCase):
         r_lsys = ce.kb.search_ai("lsystem plant fern", limit=1)
         self.assertTrue(len(r_lsys) >= 1)
         self.assertIn("L-System", r_lsys[0]["title"])
+        r_ca = ce.kb.search_ai("conway game of life", limit=1)
+        self.assertTrue(len(r_ca) >= 1)
+        self.assertIn("Cellular Automata", r_ca[0]["title"])
+        r_wv = ce.kb.search_ai("fourier interference wave", limit=1)
+        self.assertTrue(len(r_wv) >= 1)
+        self.assertIn("Wave", r_wv[0]["title"])
         r_games = ce.kb.search_ai("learning games", limit=1)
         self.assertTrue(len(r_games) >= 1)
         self.assertIn("Learning Games", r_games[0]["title"])

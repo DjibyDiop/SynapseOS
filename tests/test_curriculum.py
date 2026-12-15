@@ -23,9 +23,9 @@ from workbench.sandbox_runner import run_student_code, explain_python_error_for_
 
 
 class TestSchoolCurriculumAndSandbox(unittest.TestCase):
-    def test_01_all_20_lessons_10_labs_and_50_examples_covered(self):
-        """Ensure all 20 lessons and 50 lab examples (5 per lab) exist across all 10 SynapseOS labs."""
-        self.assertEqual(len(SCHOOL_CURRICULUM), 20)
+    def test_01_all_24_lessons_12_labs_and_60_examples_covered(self):
+        """Ensure all 24 lessons and 60 lab examples (5 per lab) exist across all 12 SynapseOS labs."""
+        self.assertEqual(len(SCHOOL_CURRICULUM), 24)
         covered_labs = {lesson["lab_id"] for lesson in SCHOOL_CURRICULUM}
         expected_labs = {
             "moon_lander",
@@ -38,10 +38,12 @@ class TestSchoolCurriculumAndSandbox(unittest.TestCase):
             "atom_physics",
             "fractal_explorer",
             "lsystem_plant",
+            "cellular_automata",
+            "wave_physics",
         }
         self.assertEqual(covered_labs, expected_labs)
 
-        # Verify 5 examples for each of the 10 labs (50 total examples)
+        # Verify 5 examples for each of the 12 labs (60 total examples)
         self.assertEqual(set(LAB_EXAMPLES.keys()), expected_labs)
         for lab_id in expected_labs:
             exs = get_examples_for_lab(lab_id)

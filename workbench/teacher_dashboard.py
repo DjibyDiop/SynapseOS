@@ -799,6 +799,8 @@ class TeacherDashboardDialog:
             ("atom_physics", "⚛️ Lab 8: Atomes & Molécules"),
             ("fractal_explorer", "🌀 Lab 9: Fractales (Mandelbrot & Julia)"),
             ("lsystem_plant", "🌿 Lab 10: Plantes & L-Systèmes"),
+            ("cellular_automata", "🧬 Lab 11: Automates Cellulaires"),
+            ("wave_physics", "🌊 Lab 12: Ondes & Acoustique"),
             ("math", "📐 Math Quest"),
             ("language", "🔤 Word Voyage"),
             ("geography", "🌍 Geo Explorer"),
@@ -808,6 +810,10 @@ class TeacherDashboardDialog:
             self._sheet_subj_combo.append(sid, slbl)
         self._sheet_subj_combo.set_active(0)
         p_row1.pack_start(self._sheet_subj_combo, False, False, 0)
+
+        self._sheet_include_key_chk = Gtk.CheckButton(label="Corrigé prof (p.2)")
+        self._sheet_include_key_chk.set_active(True)
+        p_row1.pack_start(self._sheet_include_key_chk, False, False, 0)
 
         btn_gen_sheet = Gtk.Button(label="📄 Exporter Fiche Prête à Imprimer")
         btn_gen_sheet.set_tooltip_text("Génère un document HTML propre, aéré et directement imprimable")
@@ -858,6 +864,7 @@ class TeacherDashboardDialog:
     def _on_export_worksheet(self):
         title = self._sheet_title_entry.get_text().strip() or "Fiche d'Exercice"
         subj = self._sheet_subj_combo.get_active_id() if hasattr(self, "_sheet_subj_combo") else "ai_labs"
+        include_key = self._sheet_include_key_chk.get_active() if hasattr(self, "_sheet_include_key_chk") else False
         if subj == "ai_labs" or not subj:
             questions = [
                 "Expliquez le rôle de la gravité lunaire (-1.62 m/s²) par rapport à la poussée du réacteur.",
@@ -865,14 +872,20 @@ class TeacherDashboardDialog:
                 "Décrivez en 2 phrases comment le réseau de neurones ajuste ses poids après chaque tentative.",
                 "Proposez une fonction de récompense mathématique favorisant une consommation minimale de carburant.",
             ]
+            answers = [
+                "La gravité tire la fusée vers le bas (-1.62 m/s²) ; la poussée réduit la vitesse de descente.",
+                "Le curseur Mutation Rate / Add Synapse relance l'exploration de trajectoires.",
+                "La rétropropagation calcule l'erreur en sortie puis ajuste chaque poids selon le gradient.",
+                "R = +200 si atterrissage doux - 0.5 * carburant_consommé.",
+            ]
             lab_lbl = "Physique & IA"
         else:
-            questions = _safe_call(
-                self.hub.generate_subject_worksheet_questions,
+            questions, answers = _safe_call(
+                self.hub.generate_subject_worksheet_with_answers,
                 subject=subj,
                 count=5,
                 lang="fr",
-                default=[],
+                default=([], []),
             )
             lab_lbl = subj
         html_content = _safe_call(
@@ -881,6 +894,8 @@ class TeacherDashboardDialog:
             lab_id=lab_lbl,
             questions=questions,
             instructions="Répondez aux questions ci-dessous avec soin après avoir testé vos hypothèses dans le simulateur.",
+            answer_key=answers,
+            include_answer_key=include_key,
             default="",
         )
         if not html_content:

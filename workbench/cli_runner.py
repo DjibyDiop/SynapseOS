@@ -2,7 +2,7 @@
 """
 Synapse Studio Launcher & Headless Benchmark Runner
 Launches the native GTK3 + Cairo Point-and-Click GUI by default, or runs
-high-speed headless evolution/training benchmarks across all 10 SynapseOS labs.
+high-speed headless evolution/training benchmarks across all 12 SynapseOS labs.
 """
 
 import os
@@ -23,6 +23,8 @@ from workbench.labs.prime_attention_lab import PrimeAttentionLab
 from workbench.labs.atom_physics import AtomPhysicsLab
 from workbench.labs.fractal_explorer import FractalExplorerLab
 from workbench.labs.lsystem_plant import LSystemPlantLab
+from workbench.labs.cellular_automata import CellularAutomataLab
+from workbench.labs.wave_physics import WavePhysicsLab
 from workbench.code_generator import generate_lab_python_code
 from workbench.curriculum import (
     SCHOOL_CURRICULUM,
@@ -44,11 +46,13 @@ LAB_CLASSES = {
     "atom_physics": AtomPhysicsLab,
     "fractal_explorer": FractalExplorerLab,
     "lsystem_plant": LSystemPlantLab,
+    "cellular_automata": CellularAutomataLab,
+    "wave_physics": WavePhysicsLab,
 }
 
 
 def run_benchmark_all(gens: int = 10) -> Dict[str, Any]:
-    """Run all 10 SynapseOS labs headlessly and report potato CPU speed & convergence."""
+    """Run all 12 SynapseOS labs headlessly and report potato CPU speed & convergence."""
     print(f"\n\033[1;96m⚡ Synapse Studio All-Spectrum AI Benchmark ({gens} Generations/Epochs per Lab)\033[0m")
     print("-" * 78)
     results: Dict[str, Any] = {}

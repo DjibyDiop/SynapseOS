@@ -90,6 +90,42 @@ def seed():
             }),
             "from workbench.labs.lsystem_plant import LSystemPlantLab\nlab = LSystemPlantLab()\nlab.update_param('preset', 'fern_frond')\nlab.update_param('iterations', 5)\nstats = lab.get_telemetry()\nprint('Segments:', stats['n_segments'], 'Length:', stats['lstring_len'])",
             "Keep iterations <= 6 for branched trees/ferns to prevent exponential string blow-up on 2009 CPUs; Dragon Curve supports up to 8 iterations cleanly."
+        ),
+        (
+            "cellular_automata_conway_wolfram",
+            "Artificial Life & Complexity Science",
+            "cellular automata conway game of life glider gosper pulsar acorn wolfram rule 30 90 110 turing complete emergence",
+            "🧬 Lab 11: Cellular Automata (Conway's Life & Wolfram 1D Rules)",
+            "An offline emergent complexity & artificial life simulator implementing both 2D Conway's Game of Life (B3/S23: birth on 3 neighbors, survival on 2 or 3) and Wolfram's 1D elementary cellular automata (Rules 30, 90, 110). Includes classic patterns like Glider Fleet, Gosper Glider Gun, Pulsar, and Acorn Methuselah.",
+            "2D Life rule B3/S23: cell becomes alive iff live neighbors == 3, survives iff neighbors in {2, 3}. 1D Rule 90: c_new = c_left XOR c_right (generates Sierpinski Triangle). Both 2D Life and 1D Rule 110 are Turing-complete.",
+            json.dumps({
+                "preset_idx": 1,
+                "grid_cols": 48,
+                "rule_1d": 90,
+                "density": 0.30,
+                "wrap_edges": 1,
+                "palette_idx": 0
+            }),
+            "from workbench.labs.cellular_automata import CellularAutomataLab\nlab = CellularAutomataLab()\nlab.update_param('preset', 'gosper_gun')\nstats = lab.fast_forward_generations(30)\nprint('Alive:', stats['alive_count'], 'Peak:', stats['best_ever'])",
+            "Click directly on the 2D canvas to spawn a 5-cell Glider at cursor coordinates. Switch grid_cols to 32 for ultra-fast simulation on 2007 CPUs."
+        ),
+        (
+            "wave_acoustics_fourier_physics",
+            "Wave Mechanics, Acoustics & Signal Processing",
+            "wave acoustics interference constructive destructive beats standing wave fourier harmonics sound physics phase",
+            "🌊 Lab 12: Wave & Acoustics Physics (Interference, Beats & Fourier)",
+            "An offline real-time wave mechanics and acoustics lab demonstrating the superposition principle y(x,t) = y1(x,t) + y2(x,t). Students test constructive interference (0 deg phase), active noise cancellation (180 deg antiphase), acoustic beats (f_beat = |f1 - f2|), standing waves on strings, and Fourier square-wave synthesis from odd harmonics.",
+            "Superposition: y = y1 + y2. Beat frequency: f_beat = |f1 - f2|. Speed-wavelength relation: v = f * lambda. Fourier square wave expansion: (4/pi) * sum_{k=0} sin((2k+1)*w*t) / (2k+1).",
+            json.dumps({
+                "preset_idx": 2,
+                "freq1": 4.0,
+                "freq2": 4.6,
+                "phase_deg": 0.0,
+                "amp2": 1.0,
+                "harmonics": 1
+            }),
+            "from workbench.labs.wave_physics import WavePhysicsLab\nlab = WavePhysicsLab()\nlab.update_param('preset', 'destructive')\nstats = lab.fast_forward_generations(5)\nprint('Peak Amplitude:', stats['peak_amplitude'])",
+            "Click the canvas to shift phase by +45 deg (watch 180 deg flatten noise to 0!). Set freq2 = -freq1 to freeze a standing wave."
         )
     ]
 
